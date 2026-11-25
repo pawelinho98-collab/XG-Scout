@@ -457,6 +457,7 @@ function formEvent(){
  if(!p&&F.type==='shot'&&f.phase==='Karny'){p={x:e.team==='R'?11:94,y:34};}
  if(p){e.x=p.x;e.y=p.y;}
  e.x2=q?q.x:null;e.y2=q?q.y:null;
+ if(!q&&p&&F.type==='shot'&&e.atype==='Rzut rożny'&&e.phase!=='Karny'){e.x2=e.team==='R'?0:105;e.y2=p.y<34?0:68;}
  return e;
 }
 function formHTML(){
@@ -464,10 +465,10 @@ function formHTML(){
  if(e.x!=null){var t=autoTags(e);if(F.type==='shot'){var c=shotCalc(e);t.unshift(String(c.dist).replace('.',',')+' m · kąt '+String(c.angle).replace('.',',')+'°');}auto=t.join(' · ');}
  return '<div class="row" style="justify-content:space-between;margin-bottom:12px"><h2 style="margin:0">'+TNAME[F.type]+(F.editId?' (edycja)':'')+'</h2></div>'
  +timeHTML()
+ +assistHTML(e)
  +def.f.map(function(fd){return fieldHTML(fd,f);}).join('')
  +'<div class="fld"><label class="lbl" for="noteInp" style="display:block">Notatka</label><input class="inp" id="noteInp" style="width:100%" value="'+esc(f.note||'')+'"></div>'
  +'<div class="auto"><span class="lbl" style="display:block">Policzone automatycznie</span><b>'+(auto?esc(auto):'Zaznacz miejsce na boisku')+'</b></div>'
- +(F.type==='shot'&&isP(f)&&f.assist!=='Brak'&&e.x2==null?'<div class="note" style="margin:-6px 0 12px">Nie zaznaczono miejsca asysty. Kliknij na boisku drugi punkt, jeśli chcesz je zapisać.</div>':'')
  +(UI.err?'<div class="err" role="alert">'+esc(UI.err)+'</div>':'')
  +'<div class="row"><button class="btn pri" data-act="save" style="flex:1 1 180px;min-height:48px">Zapisz (Enter)</button><button class="btn" data-act="cancel" style="min-height:48px">Anuluj (Esc)</button>'
  +(F.editId?'<button class="btn warn" data-act="del" data-id="'+F.editId+'" style="min-height:48px">'+(UI.confirm==='del'+F.editId?'Na pewno usunąć?':'Usuń')+'</button>':'')+'</div>';
@@ -479,6 +480,14 @@ function timeHTML(){
  +'<div><div class="lbl">Połowa</div><div class="chips">'+[1,2].map(function(h){return '<button type="button" class="chip'+(F.half===h?' on':'')+'" data-act="half" data-v="'+h+'" aria-pressed="'+(F.half===h)+'">'+(h===1?'I':'II')+'</button>';}).join('')+'</div></div>'
  +'<div><label class="lbl" for="fVt" style="display:block">Czas wideo</label><input class="inp" id="fVt" type="text" placeholder="mm:ss" style="width:86px" value="'+esc(F.vt||'')+'"></div>'
  +(q?'<div style="flex-basis:100%"><div class="chips">'+q+'</div></div>':'')+'</div>';
+}
+var ASSIST_PASS=['Podanie kluczowe','Prostopadłe','Dośrodkowanie','Wycofanie','Rzut rożny','Rzut wolny'];
+function needAssist(e){return e.type==='shot'&&e.phase!=='Karny'&&(ASSIST_PASS.indexOf(e.atype)>=0||(e.team==='P'&&e.assist&&e.assist!=='Brak'));}
+function assistHTML(e){
+ if(!needAssist(e)){return '';}
+ var ok=e.x2!=null,auto=ok&&!UI.pts[1];
+ var txt=!e.x?'Najpierw kliknij miejsce strzału, potem miejsce asysty.':ok?(auto?'Ustawione automatycznie przy chorągiewce. Kliknij na boisku, jeśli rożny był rozegrany inaczej.':'Zaznaczone: '+e.x2+' m, '+e.y2+' m. Kliknij ponownie miejsce strzału, żeby zacząć od nowa.'):'Kliknij na boisku miejsce, z którego padło podanie.';
+ return '<div class="tmin'+(ok?'':' miss')+'" style="display:block"><div class="lbl" style="margin:0 0 4px">Miejsce asysty (wymagane)</div><b style="color:'+(ok?'var(--acc)':'var(--bad)')+'">'+(ok?'✓ ':'')+esc(txt)+'</b></div>';
 }
 function rosterKey(){return pl().join('|');}
 function normalize(F){
@@ -516,6 +525,7 @@ function saveForm(){
  if(F.half===1&&mn>60){UI.err='Zaznaczona jest I połowa, a minuta to '+mn+"'. Popraw minutę albo przełącz na II połowę.";render();return;}
  if(e.x==null){UI.err='Zaznacz miejsce zdarzenia na boisku.';render();return;}
  if(e.team==='P'&&!e.player){UI.err='Wybierz zawodnika.';render();return;}
+ if(needAssist(e)&&e.x2==null){UI.err='Zaznacz na boisku miejsce asysty (drugie kliknięcie). Jeśli asysty nie było, ustaw „Typ asysty: Brak”'+(e.team==='P'?' i „Asysta: Brak”':'')+'.';render();return;}
  if(e.team==='R'&&F.type!=='duel'){e.player='Rywal';}
  e.min=Number(F.min);e.vt=String(F.vt||'').trim();
  if(F.editId){var old=m.events.filter(function(x){return x.id===F.editId;})[0];e.id=old.id;e.seq=old.seq;m.events[m.events.indexOf(old)]=e;}
