@@ -179,7 +179,7 @@ var DEFS={
    {k:'air',l:'Główka: czy był pojedynek w powietrzu?',o:TN,show:function(f){return f.body==='Głowa';}},
    {k:'airOpp',l:'Kto z naszych walczył w powietrzu',o:plB,show:function(f){return f.body==='Głowa'&&f.air==='Tak'&&!isP(f);}},
    {k:'phase',l:'Faza akcji',o:['Atak pozycyjny','Kontra','SFG','Karny']},
-   {k:'atype',l:'Typ asysty',o:['Brak','Podanie kluczowe','Prostopadłe','Dośrodkowanie','Wycofanie','Rzut rożny','Rzut wolny','Dobitka','Akcja indywidualna'],show:function(f){return f.phase!=='Karny';}},
+   {k:'atype',l:'Typ asysty',o:['Brak','Podanie kluczowe','Prostopadłe','Dośrodkowanie','Wycofanie','Rzut rożny','Rzut wolny','Dobitka','Zbiórka','Akcja indywidualna'],show:function(f){return f.phase!=='Karny';},note:'Dobitka: strzał po obronie bramkarza, słupku albo bloku. Zbiórka: strzelec zbiera wybitą przez rywala piłkę (np. po rożnym) i od razu strzela; u nas liczy się też jako odbiór, więc nie loguj go osobno.'},
    {k:'press',l:'Presja: odległość najbliższego rywala',o:Object.keys(PRESS),show:function(f){return f.phase!=='Karny';}},
    {k:'def',l:'Obrońcy z pola w świetle bramki',o:['0','1','2','3+'],show:function(f){return f.phase!=='Karny';}},
    {k:'gk',l:'Bramkarz',o:['W bramce','Pusta bramka'],show:function(f){return f.phase!=='Karny';}},
@@ -245,6 +245,7 @@ function derive(e){
   if(e.out==='Faul na nas'||e.out==='Faul rywala'){d.sfgWon=e.player;}
   d.cats.push(e.kind==='W powietrzu'?'air':'duel');
  }
+ if(e.type==='shot'&&e.team==='P'&&e.atype==='Zbiórka'&&e.phase!=='Karny'){d.odb=1;}
  if(e.type==='odb'){d.odb=1;d.odbK=e.counter==='Tak'?1:0;}
  if(e.type==='str'){d.str=1;d.strG=e.danger==='Tak'?1:0;}
  if(e.type==='wej'){d.wej=1;}
@@ -258,7 +259,7 @@ function derive(e){
 }
 function autoTags(e){
  var d=derive(e),t=[];
- if(e.type==='shot'){var c=shotCalc(e);t.push('xG '+f2(c.xg));if(d.big){t.push('duża szansa');}if(e.setka==='Tak'){t.push('setka');}if(d.sam){t.push('sam na sam');}if(d.empty){t.push('pusta bramka');}
+ if(e.type==='shot'){var c=shotCalc(e);t.push('xG '+f2(c.xg));if(d.big){t.push('duża szansa');}if(e.setka==='Tak'){t.push('setka');}if(d.sam){t.push('sam na sam');}if(d.odb){t.push('odbiór (zbiórka)');}if(d.empty){t.push('pusta bramka');}
   if(d.duel){t.push((d.duelWon?'wygrany':'przegrany')+' pojedynek w powietrzu'+(e.team==='R'?': '+disp(d.duelPlayer):''));}}
  if(e.type==='duel'){if(d.odbK){t.push('odbiór do kontry');}else if(d.odb){t.push('odbiór');}if(d.strG){t.push('groźna strata');}else if(d.str){t.push('strata');}if(d.sfgWon){t.push('wywalczony stały fragment');}}
  if(e.type==='odb'&&d.odbK){t.push('odbiór do kontry');}
