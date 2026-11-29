@@ -4,6 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Pilica Logger</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#12161C">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
 <style>
 :root{--bg:#12161C;--card:#1C222B;--line:#2C3440;--chip:#252D38;--chipb:#3A4553;--tx:#E8ECF1;--mut:#9AA6B5;--sub:#C5CEDA;--acc:#7CC4FF;--acct:#0B1520;--riv:#FFB066;--bad:#FF8A80}
 *{box-sizing:border-box}
@@ -97,7 +102,7 @@ tr.clk:hover td{background:#222a35}
 </header>
 <main id="app"></main>
 <div id="tip" role="tooltip"></div>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="xlsx.full.min.js"></script>
 <script>
 var SELF_SRC=document.documentElement.outerHTML;
 var RMODE=!!window.REPORT_DATA;
@@ -802,6 +807,7 @@ function exportReport(){
  var data={roster:DB.roster.slice(),matches:[JSON.parse(JSON.stringify(m))],cur:m.id};
  var inj='<script>window.REPORT_DATA='+JSON.stringify(data).replace(/</g,'\\u003c')+';<\/script>';
  var src=SELF_SRC.replace(/<title>[^<]*<\/title>/,'<title>Raport: Pilica Koniecpol – '+esc(m.opp)+(m.date?' ('+m.date+')':'')+'</title>');
+ src=src.replace(/<link rel="manifest"[^>]*>|<link rel="(apple-touch-)?icon"[^>]*>|<script src="xlsx\.full\.min\.js"><\/script>/g,'');
  var k=src.indexOf('<script>\nvar SELF_SRC');
  var html='<!DOCTYPE html>\n'+src.slice(0,k)+inj+'\n'+src.slice(k);
  var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([html],{type:'text/html'}));
@@ -903,6 +909,7 @@ function dataHTML(){
  +'<div class="right"><div class="card"><h2>Plik Excel z logami</h2><p class="hint">Eksport zawiera wszystkie mecze: arkusze Zdarzenia, Mecze, Składy i Kontakty w pk. Ten sam plik można wczytać z powrotem jako kopię zapasową albo na innym komputerze.</p>'
  +'<div class="row"><button class="btn pri" data-act="export">Zapisz plik Excel</button><label class="btn" style="display:inline-flex;align-items:center">Wczytaj plik Excel<input type="file" id="impFile" accept=".xlsx" style="position:absolute;opacity:0;width:1px;height:1px"></label></div>'
  +(UI.msg?'<p class="tag">'+esc(UI.msg)+'</p>':'')+(memOnly?'<p class="err">Przeglądarka nie pozwala zapisywać danych lokalnie. Po każdej sesji zapisz plik Excel.</p>':'<p class="note">Dane zapisują się w tej przeglądarce na tym komputerze. Po każdym meczu zapisz plik Excel jako kopię.</p>')
+ +'<h3>Aplikacja na tablecie lub telefonie</h3>'+(installEv?'<p class="hint">Zainstaluj, żeby mieć ikonę na ekranie głównym i pracować bez internetu.</p><div class="row"><button class="btn pri" data-act="install">Zainstaluj aplikację</button></div>':(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches?'<p class="hint">Działasz w zainstalowanej aplikacji.</p>':'<p class="hint">W Chrome otwórz menu (⋮) i wybierz „Zainstaluj aplikację” albo „Dodaj do ekranu głównego”. Na iPhonie/iPadzie w Safari: Udostępnij → „Do ekranu początkowego”.</p>'))
  +'<h3>Kadra</h3><label class="lbl" for="rosterTa" style="display:block">Jeden zawodnik w wierszu (imię i nazwisko)</label><textarea class="inp" id="rosterTa">'+esc(DB.roster.join('\n'))+'</textarea><div class="row" style="margin-top:8px"><button class="btn" data-act="roster">Zapisz kadrę</button></div></div></div></div>';
 }
 
@@ -991,6 +998,7 @@ document.addEventListener('click',function(ev){
   case 'rshots':UI.rep.shots=v;break;
   case 'rtab':UI.rep.tab=v;window.scrollTo(0,0);break;
   case 'rexport':exportReport();return;
+  case 'install':if(installEv){installEv.prompt();installEv.userChoice.then(function(){installEv=null;render();});}return;
   case 'rprint':window.print();return;
   case 'half':UI.half=Number(v);if(UI.form){UI.form.half=UI.half;}break;
   case 'new':UI.lastShot=null;newForm(v);return;
@@ -1067,6 +1075,10 @@ if(!M()&&DB.matches.length){DB.cur=DB.matches[DB.matches.length-1].id;}
 if(!DB.matches.length){UI.tab='data';}
 syncLast();
 render();
+if(!RMODE&&'serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost')){navigator.serviceWorker.register('sw.js').catch(function(){});}
+var installEv=null;
+window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();installEv=ev;if(UI.tab==='data'){render();}});
+window.addEventListener('appinstalled',function(){installEv=null;UI.msg='Aplikacja zainstalowana.';render();});
 </script>
 </body>
 </html>
