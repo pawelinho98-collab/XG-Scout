@@ -164,7 +164,8 @@ function inBigZone(x,y,team){
 /* ---------- definicje zdarzeń ---------- */
 var TYPES=[['shot','Strzał','S'],['duel','Pojedynek','P'],['odb','Odbiór','O'],['str','Strata','T'],['wej','Wejście w pole karne','W'],['cross','Dośrodkowanie','D'],['sfg','Stały fragment gry','F']];
 var TNAME={};TYPES.forEach(function(t){TNAME[t[0]]=t[1];});
-var PICK=[['shot','Strzał','S'],['odb','Odbiór','O'],['odbK','Odbiór do kontry','K'],['str','Strata','T'],['strG','Groźna strata','G'],['wej','Wejście w pole karne','W'],['sfg','Stały fragment gry','F']];
+var PICK=[['shot','Strzał','S'],['odb','Odbiór','O'],['str','Strata','T'],['wej','Wejście w pole karne','W'],['sfg','Stały fragment gry','F']];
+var SFGAT=['Rzut rożny','Rzut wolny','Daleki aut'];
 var SEC5=['Lewe skrzydło','Lewy półśrodek','Środek','Prawy półśrodek','Prawe skrzydło'];
 function sec5(y){return y<13.84?SEC5[0]:y<24.84?SEC5[1]:y<=43.16?SEC5[2]:y<=54.16?SEC5[3]:SEC5[4];}
 function inBox(x,y,team){var d=team==='R'?x:105-x;return d<=16.5&&Math.abs(y-34)<=20.16;}
@@ -183,7 +184,7 @@ var DEFS={
    {k:'air',l:'Główka: czy był pojedynek w powietrzu?',o:TN,show:function(f){return f.body==='Głowa';}},
    {k:'airOpp',l:'Kto z naszych walczył w powietrzu',o:plB,show:function(f){return f.body==='Głowa'&&f.air==='Tak'&&!isP(f);}},
    {k:'phase',l:'Faza akcji',o:['Atak pozycyjny','Kontra','SFG','Karny']},
-   {k:'atype',l:'Typ asysty',o:['Brak','Podanie kluczowe','Prostopadłe','Dośrodkowanie','Wycofanie','Rzut rożny','Rzut wolny','Dobitka','Zbiórka','Akcja indywidualna'],show:function(f){return f.phase!=='Karny';},note:'Dobitka: strzał po obronie bramkarza, słupku albo bloku. Zbiórka: strzelec zbiera wybitą przez rywala piłkę (np. po rożnym) i od razu strzela; u nas liczy się też jako odbiór, więc nie loguj go osobno.'},
+   {k:'atype',l:'Typ asysty',o:['Brak','Podanie kluczowe','Prostopadłe','Dośrodkowanie','Wycofanie','Rzut rożny','Rzut wolny','Daleki aut','Dobitka','Zbiórka','Akcja indywidualna'],show:function(f){return f.phase!=='Karny';},note:'Dobitka: strzał po obronie bramkarza, słupku albo bloku. Zbiórka: strzelec zbiera wybitą przez rywala piłkę (np. po rożnym) i od razu strzela; u nas liczy się też jako odbiór, więc nie loguj go osobno.'},
    {k:'press',l:'Presja: odległość najbliższego rywala',o:Object.keys(PRESS),show:function(f){return f.phase!=='Karny';}},
    {k:'def',l:'Obrońcy z pola w świetle bramki',o:['0','1','2','3+'],show:function(f){return f.phase!=='Karny';}},
    {k:'gk',l:'Bramkarz',o:['W bramce','Pusta bramka'],show:function(f){return f.phase!=='Karny';}},
@@ -204,32 +205,29 @@ var DEFS={
   f:[{k:'danger',l:'Groźna: rywal może wyjść z kontrą',o:TN},{k:'goal',l:'Doprowadziła do straty bramki',o:TN},
    {k:'player',l:'Zawodnik (kliknięcie zapisuje)',o:pl,note:'Najpierw minuta i opcje, na końcu zawodnik.'}]},
  wej:{d:{team:'Pilica',how:'Podanie',sec:'',player:'',tseq:[],contacts:1,shot:'Nie',note:''},
-  f:[{k:'team',l:'Drużyna',o:TEAM},{k:'how',l:'Sposób wejścia',o:['Podanie','Drybling','Dośrodkowanie','SFG']},
+  f:[{k:'team',l:'Drużyna',o:TEAM},{k:'how',l:'Sposób wejścia',o:['Podanie','Drybling','Dośrodkowanie'],note:'Tylko gra otwarta. Stałe fragmenty logujesz jako SFG.'},
    {k:'sec',l:'Sektor, z którego weszła piłka',o:SEC5,note:'Strony z perspektywy atakującej drużyny.'},
    {k:'player',l:'Kto wszedł z piłką albo przyjął ją w polu karnym',o:pl,show:isP},
    {k:'tseq',l:'Kontakty w polu karnym: kliknij zawodnika przy każdym jego kontakcie',type:'pcount',show:isP},
    {k:'contacts',l:'Kontakty rywala w polu karnym',type:'num',show:function(f){return !isP(f);}},
-   {k:'shot',l:'Zakończone strzałem',o:TN,note:'Przy „Tak” po zapisaniu od razu otworzy się formularz strzału. Strzału w polu karnym po podaniu spoza pola nie musisz logować jako wejścia: wejście doliczy się samo.'}]},
+   {k:'shot',l:'Zakończone strzałem',o:TN,note:'Przy „Tak” po zapisaniu od razu otworzy się formularz strzału. Strzału w polu karnym po podaniu albo dośrodkowaniu spoza pola nie musisz logować jako wejścia: wejście doliczy się samo.'}]},
  cross:{d:{team:'Pilica',player:'',res:'Niecelne',tseq:[],contacts:1,shot:'Nie',note:''},
   f:[{k:'team',l:'Drużyna',o:TEAM},{k:'player',l:'Kto dośrodkował',o:pl,show:isP,note:'Pierwsze kliknięcie na boisku to miejsce startu, drugie to miejsce dogrania.'},
    {k:'res',l:'Wynik',o:['Celne','Niecelne','Zablokowane']},
    {k:'tseq',l:'Kontakty w polu karnym po dośrodkowaniu: kliknij zawodnika przy każdym kontakcie',type:'pcount',show:function(f){return isP(f)&&f.res==='Celne';}},
    {k:'contacts',l:'Kontakty z piłką w polu karnym',type:'num',show:function(f){return !isP(f)&&f.res==='Celne';}},
    {k:'shot',l:'Zakończone strzałem',o:TN}]},
- sfg:{d:{team:'Pilica',kind:'Rzut rożny',player:'',won:'Brak',play:'Dośrodkowanie',acc:'Niecelne',tseq:[],contacts:1,first:'Rywal',shot:'Nie',note:''},
-  f:[{k:'team',l:'Drużyna',o:TEAM},{k:'kind',l:'Typ',o:['Rzut rożny','Rzut wolny','Daleki aut','Karny']},{k:'player',l:'Wykonawca',o:pl,show:isP},
-   {k:'won',l:'Kto wywalczył',o:plB,show:isP,note:'Po faulu zaznaczonym w pojedynku to pole wypełnia się samo.'},
-   {k:'play',l:'Rozegranie',o:['Dośrodkowanie','Krótko','Strzał'],show:function(f){return f.kind!=='Karny';}},
-   {k:'acc',l:'Dośrodkowanie',o:['Celne','Niecelne'],show:function(f){return f.kind!=='Karny'&&f.play==='Dośrodkowanie';}},
-   {k:'tseq',l:'Kontakty w polu karnym po dośrodkowaniu: kliknij zawodnika przy każdym kontakcie',type:'pcount',show:function(f){return isP(f)&&f.kind!=='Karny'&&f.play==='Dośrodkowanie'&&f.acc==='Celne';}},
-   {k:'contacts',l:'Kontakty z piłką w polu karnym',type:'num',show:function(f){return !isP(f)&&f.kind!=='Karny'&&f.play==='Dośrodkowanie'&&f.acc==='Celne';}},
-   {k:'first',l:'Pierwszy kontakt',o:TEAM,show:function(f){return f.kind!=='Karny';}},
-   {k:'shot',l:'Zakończone strzałem',o:TN,show:function(f){return f.kind!=='Karny';}}]}
+ sfg:{d:{team:'Pilica',kind:'Rzut rożny',side:'',shot:'Nie',note:''},
+  f:[{k:'team',l:'Drużyna',o:TEAM},{k:'kind',l:'Rodzaj',o:SFGAT,note:'Karny loguj od razu jako strzał (faza: Karny).'},
+   {k:'side',l:'Strona (z perspektywy wykonującej drużyny)',o:['Lewa','Prawa'],show:function(f){return f.kind==='Rzut rożny';}},
+   {k:'shot',l:'Zakończony strzałem',o:function(f){return f.kind==='Rzut wolny'?['Nie','Tak','Strzał bezpośredni']:TN;},note:'Przy „Tak” po zapisaniu otworzy się strzał z miejscem asysty w miejscu stałego fragmentu.'}]}
 };
 
 /* ---------- pochodne znaczniki ---------- */
-function shotEntry(e){return e.type==='shot'&&!e.wejId&&e.phase!=='Karny'&&e.x2!=null&&ASSIST_PASS.indexOf(e.atype)>=0&&inBox(e.x,e.y,e.team)&&!inBox(e.x2,e.y2,e.team);}
-function entryHow(e){if(e.type==='wej'){return e.how;}if(e.type==='cross'){return 'Dośrodkowanie';}if(e.type==='sfg'){return 'SFG';}if(e.type==='shot'){return (e.atype==='Rzut rożny'||e.atype==='Rzut wolny')?'SFG':e.atype==='Dośrodkowanie'?'Dośrodkowanie':'Podanie';}return '';}
+function sfgPlace(e){if(e.kind==='Rzut rożny'){var P=e.team==='P'||e.team==='Pilica';var left=e.side==='Lewa';return {x:P?105:0,y:P?(left?0:68):(left?68:0)};}return e.x!=null?{x:e.x,y:e.y}:null;}
+function sfgOfShot(e){return e.type==='shot'&&!e.sfgId&&e.phase==='SFG'&&SFGAT.indexOf(e.atype)>=0;}
+function shotEntry(e){return e.type==='shot'&&!e.wejId&&!e.sfgId&&!e.chain&&SFGAT.indexOf(e.atype)<0&&e.phase!=='Karny'&&e.x2!=null&&ASSIST_PASS.indexOf(e.atype)>=0&&inBox(e.x,e.y,e.team)&&!inBox(e.x2,e.y2,e.team);}
+function entryHow(e){if(e.type==='sfg'){return 'SFG';}if(e.type==='wej'){return e.how;}if(e.type==='cross'){return 'Dośrodkowanie';}if(e.type==='sfg'){return 'SFG';}if(e.type==='shot'){return (e.atype==='Rzut rożny'||e.atype==='Rzut wolny')?'SFG':e.atype==='Dośrodkowanie'?'Dośrodkowanie':'Podanie';}return '';}
 function entrySec(e){if(e.type==='wej'&&e.sec){return e.sec;}var y=e.type==='shot'?e.y2:(e.y2!=null?e.y2:e.y);if(y==null){return '';}return sec5(e.team==='R'?68-y:y);}
 function entryShot(e){return e.type==='shot'?1:(e.shot==='Tak'||e.end==='Strzał')?1:0;}
 function kontOf(e){if(e.type==='shot'){return 1;}return e.team==='P'?(e.tseq?e.tseq.length:(Number(e.contacts)||0)):(Number(e.contacts)||0);}
@@ -260,7 +258,7 @@ function derive(e){
  if(e.type==='str'){d.str=1;d.strG=e.danger==='Tak'?1:0;}
  if(e.type==='wej'){d.wej=1;}
  if(e.type==='cross'&&e.res==='Celne'){d.wej=1;}
- if(e.type==='sfg'&&e.kind!=='Karny'&&e.play==='Dośrodkowanie'&&e.acc==='Celne'&&e.shot!=='Tak'){d.wej=1;}
+ if(e.type==='sfg'&&e.play&&e.kind!=='Karny'&&e.play==='Dośrodkowanie'&&e.acc==='Celne'&&e.shot!=='Tak'){d.wej=1;}
  if(d.wej){d.kont=kontOf(e);}
  if(d.odb){d.cats.push('odb');}
  if(d.str){d.cats.push('str');}
@@ -287,7 +285,7 @@ function resText(e){
   case 'str':return e.kind?e.kind+(e.danger==='Tak'?' · groźna':''):(e.danger==='Tak'?'Groźna strata':'Strata')+(e.goal==='Tak'?' · stracona bramka':'');
   case 'wej':return e.how+(e.sec?' · '+e.sec.toLowerCase():'')+' · kontakty: '+kontOf(e)+(e.end?' · '+e.end.toLowerCase():(e.shot==='Tak'?' · strzał':''));
   case 'cross':return e.res+(e.shot==='Tak'?' · strzał':'');
-  case 'sfg':return e.kind+(e.kind!=='Karny'?' · '+e.play.toLowerCase():'');
+  case 'sfg':return e.kind+(e.side?' · '+e.side.toLowerCase():'')+(e.play?' · '+e.play.toLowerCase():'')+(e.shot&&e.shot!=='Nie'?' · '+(e.shot==='Tak'?'strzał':e.shot.toLowerCase()):'');
  }
  return '';
 }
@@ -434,20 +432,25 @@ function logHTML(){
  var evs=sorted(m);TIPS.pitch=evs;
  var rows=evs.slice().reverse().map(function(e){
   var t=autoTags(e);
-  return '<tr class="clk" data-act="edit" data-id="'+e.id+'"><td>'+(e.half===1?'I':'II')+' · '+esc(e.min||'?')+"'"+(e.vt?' <span style="color:var(--mut)">('+esc(e.vt)+')</span>':'')+'</td><td>'+TNAME[e.type]+'</td><td style="color:'+(e.team==='R'&&e.type!=='duel'?CR:CP)+'">'+esc(e.team==='R'&&e.type!=='duel'?'Rywal':disp(e.player))+'</td><td>'+esc(resText(e))+'</td><td class="tag">'+esc(t.join(' · '))+'</td><td class="num"><button class="btn" data-act="edit" data-id="'+e.id+'" style="min-height:32px">Edytuj</button> <button class="btn warn" data-act="rowdel" data-id="'+e.id+'" style="min-height:32px">'+(UI.confirm==='row'+e.id?'Na pewno?':'Usuń')+'</button></td></tr>';
+  return '<tr class="clk" data-act="edit" data-id="'+e.id+'"><td style="white-space:nowrap"><button class="btn" data-act="edit" data-id="'+e.id+'" style="min-height:30px;font-size:13px;padding:4px 10px">Edytuj</button> <button class="btn warn" data-act="rowdel" data-id="'+e.id+'" style="min-height:30px;font-size:13px;padding:4px 10px">'+(UI.confirm==='row'+e.id?'Na pewno?':'Usuń')+'</button></td><td>'+(e.half===1?'I':'II')+' · '+esc(e.min||'?')+"'"+(e.vt?' <span style="color:var(--mut)">('+esc(e.vt)+')</span>':'')+'</td><td>'+TNAME[e.type]+'</td><td style="color:'+(e.team==='R'&&e.type!=='duel'?CR:CP)+'">'+esc(e.team==='R'&&e.type!=='duel'?'Rywal':disp(e.player))+'</td><td>'+esc(resText(e))+'</td><td class="tag">'+esc(t.join(' · '))+'</td></tr>';
  }).join('');
  return '<div class="cols"><div class="left">'
  +'<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Boisko</h2><span class="hint">Pilica zawsze atakuje w prawo. Pierwsze kliknięcie: miejsce zdarzenia. Drugie: miejsce asysty lub dogrania. Obrysy przerywane: strefy dużej szansy.</span></div>'
  +'<svg class="pitch click" id="pitch" viewBox="-2 -2 109 72" role="img" aria-label="Boisko do zaznaczania miejsca zdarzenia">'+heatImg()+ZONE+pitchLines()+'<g opacity=".4" pointer-events="none">'+evs.map(iconSVG).join('')+'</g><g pointer-events="none">'+ptMarks()+'</g></svg>'
  +'<div class="row" style="margin-top:10px"><button class="btn" data-act="clearpts">Wyczyść punkty</button><button class="chip'+(UI.heat?' on':'')+'" data-act="heat" aria-pressed="'+UI.heat+'">Mapa xG</button><span class="hint">'+(UI.pts[0]?'Punkt 1: '+UI.pts[0].x+' m, '+UI.pts[0].y+' m'+(UI.pts[1]?' · punkt 2: '+UI.pts[1].x+' m, '+UI.pts[1].y+' m':''):'Nie zaznaczono miejsca.')+'</span></div>'+(UI.heat?'<div style="margin-top:10px">'+heatLegend()+'</div>':'')+'</div>'
- +'<div class="card"><h2>Zdarzenia meczu ('+evs.length+')</h2>'+(evs.length?'<div class="scroll"><table><thead><tr><th>Czas</th><th>Zdarzenie</th><th>Zawodnik</th><th>Wynik</th><th>Dopisane automatycznie</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="note">Usuwanie wymaga dwóch kliknięć: „Usuń”, a potem „Na pewno?”.</p>':'<p class="hint">Jeszcze nic nie zalogowano.</p>')+'</div>'
+ +'<div class="card"><h2>Zdarzenia meczu ('+evs.length+')</h2>'+(evs.length?'<div class="scroll"><table><thead><tr><th></th><th>Czas</th><th>Zdarzenie</th><th>Zawodnik</th><th>Wynik</th><th>Dopisane automatycznie</th></tr></thead><tbody>'+rows+'</tbody></table></div><p class="note">Usuwanie wymaga dwóch kliknięć: „Usuń”, a potem „Na pewno?”.</p>':'<p class="hint">Jeszcze nic nie zalogowano.</p>')+'</div>'
  +'</div><div class="right"><div class="card" id="panelCard">'+(UI.form?formHTML():pickerHTML())+'</div></div></div>';
 }
 function pickerHTML(){
- return '<h2>Nowe zdarzenie</h2><p class="hint">Kliknij miejsce na boisku i wybierz zdarzenie przyciskiem albo klawiszem. Wejście w pole karne nie wymaga klikania w boisko. Minutę wpisujesz w formularzu.</p><div class="evbtn">'
+ return '<h2>Nowe zdarzenie</h2><p class="hint">Kliknij miejsce na boisku i wybierz zdarzenie przyciskiem albo klawiszem. Wejście w pole karne i rzut rożny nie wymagają klikania w boisko. Minutę wpisujesz w formularzu.</p><div class="evbtn">'
  +PICK.map(function(t){return '<button class="btn" data-act="new" data-v="'+t[0]+'"><span>'+t[1]+'</span><kbd>'+t[2]+'</kbd></button>';}).join('')+'</div>'
- +(UI.msg?'<p class="tag" style="margin:12px 0 0">'+esc(UI.msg)+'</p>':'');
+ +(UI.msg?'<p class="tag" style="margin:12px 0 0">'+esc(UI.msg)+'</p>':'')
+ +(lastShotEv()?'<div class="tmin" style="display:block;margin:14px 0 0"><div class="lbl" style="margin:0 0 6px">Akcja trwa dalej? Kolejny strzał w tej samej akcji nie doliczy drugiego wejścia ani SFG.</div><div class="chips"><button class="btn" data-act="follow" data-v="Dobitka">Dobitka <kbd>D</kbd></button><button class="btn" data-act="follow" data-v="Zbiórka">Zbiórka <kbd>Z</kbd></button><button class="btn" data-act="follow" data-v="Brak">Inny strzał w tej akcji <kbd>A</kbd></button><button class="btn" data-act="endseq">Koniec akcji</button></div></div>':'');
 }
+function lastShotEv(){var m=M();if(!m||!UI.lastShot){return null;}return m.events.filter(function(e){return e.id===UI.lastShot;})[0]||null;}
+function follow(at){var s0=lastShotEv();if(!s0){return;}
+ newForm('shot',{team:s0.team==='P'?'Pilica':'Rywal',phase:s0.phase,atype:at,_min:s0.min,_vt:'',_chain:s0.chain||s0.wejId||s0.sfgId||s0.id,_wejId:s0.wejId,_sfgId:s0.sfgId});
+ UI.half=s0.half;UI.form.half=s0.half;UI.info='Kolejny strzał w tej samej akcji: kliknij miejsce strzału.';render();}
 function fieldHTML(fd,f){
  if(fd.show&&!fd.show(f)){return '';}
  if(fd.type==='num'){return '<div class="fld"><div class="lbl">'+fd.l+'</div><div class="num"><button type="button" data-act="num" data-d="-1" data-k="'+fd.k+'" aria-label="Odejmij">−</button><span>'+f[fd.k]+'</span><button type="button" class="pri" data-act="num" data-d="1" data-k="'+fd.k+'" aria-label="Dodaj">+</button></div></div>';}
@@ -468,9 +471,12 @@ function formEvent(){
  var p=UI.pts[0],q=UI.pts[1];
  if(!p&&F.type==='shot'&&f.phase==='Karny'){p={x:e.team==='R'?11:94,y:34};}
  if(F.type==='wej'){p=null;q=null;}
+ if(F.type==='sfg'&&f.kind==='Rzut rożny'){p=f.side?sfgPlace({kind:'Rzut rożny',team:f.team,side:f.side}):null;q=null;}
+ if(F.type==='sfg'&&f.kind!=='Rzut rożny'){q=null;}
+ if(F.type==='shot'&&F.fixA&&p&&!q){q=F.fixA;}
  if(p){e.x=p.x;e.y=p.y;}
  e.x2=q?q.x:null;e.y2=q?q.y:null;
- if(!q&&p&&F.type==='shot'&&e.atype==='Rzut rożny'&&e.phase!=='Karny'){e.x2=e.team==='R'?0:105;e.y2=p.y<34?0:68;}
+ if(e.x2==null&&p&&F.type==='shot'&&e.atype==='Rzut rożny'&&e.phase!=='Karny'){e.x2=e.team==='R'?0:105;e.y2=p.y<34?0:68;}
  return e;
 }
 function formHTML(){
@@ -495,7 +501,7 @@ function timeHTML(){
  +'<div><label class="lbl" for="fVt" style="display:block">Czas wideo</label><input class="inp" id="fVt" type="text" placeholder="mm:ss" style="width:86px" value="'+esc(F.vt||'')+'"></div>'
  +(q?'<div style="flex-basis:100%"><div class="chips">'+q+'</div></div>':'')+'</div>';
 }
-var ASSIST_PASS=['Podanie kluczowe','Prostopadłe','Dośrodkowanie','Wycofanie','Rzut rożny','Rzut wolny'];
+var ASSIST_PASS=['Podanie kluczowe','Prostopadłe','Dośrodkowanie','Wycofanie','Rzut rożny','Rzut wolny','Daleki aut'];
 function needAssist(e){return e.type==='shot'&&e.phase!=='Karny'&&(ASSIST_PASS.indexOf(e.atype)>=0||(e.team==='P'&&e.assist&&e.assist!=='Brak'));}
 function assistHTML(e){
  if(!needAssist(e)){return '';}
@@ -516,9 +522,7 @@ function newForm(type,pre){
  if(type==='strG'){type='str';pre={danger:'Tak'};}
  var f=JSON.parse(JSON.stringify(DEFS[type].d));
  if(pre){Object.keys(pre).forEach(function(k){if(k.charAt(0)!=='_'){f[k]=pre[k];}});}
- if(type==='sfg'){var last=sorted(m).filter(function(e){return e.type==='duel'&&(e.out==='Faul na nas'||e.out==='Faul rywala');}).pop();
-  var now=Number(UI.lastMin)||0;if(last&&last.half===UI.half&&now-absMin(last)>=0&&now-absMin(last)<=2){f.won=last.player;f.kind='Rzut wolny';}}
- UI.form={type:type,f:f,half:UI.half,min:pre&&pre._min?pre._min:'',vt:pre&&pre._vt?pre._vt:'',editId:null,focus:true,wejId:pre&&pre._wejId?pre._wejId:null};if(type==='wej'){UI.pts=[];}UI.err='';UI.msg='';UI.confirm=null;render();
+ UI.form={type:type,f:f,half:UI.half,min:pre&&pre._min?pre._min:'',vt:pre&&pre._vt?pre._vt:'',editId:null,focus:!(pre&&pre._min),wejId:pre&&pre._wejId?pre._wejId:null,sfgId:pre&&pre._sfgId?pre._sfgId:null,chain:pre&&pre._chain?pre._chain:null,fixA:pre&&pre._fixA?pre._fixA:null};if(type==='wej'){UI.pts=[];}if(pre&&pre._pts){UI.pts=pre._pts.filter(Boolean);}UI.err='';UI.msg='';UI.confirm=null;render();
 }
 function editForm(id){
  var m=M(),e=m.events.filter(function(x){return x.id===id;})[0];if(!e){return;}
@@ -540,17 +544,24 @@ function saveForm(){
  if(!(mn>=1&&mn<=130)){UI.err='Minuta musi być liczbą od 1 do 130.';render();return;}
  if(F.half===2&&mn<46){UI.err='Zaznaczona jest II połowa, a minuta to '+mn+"'. Popraw minutę albo przełącz na I połowę.";render();return;}
  if(F.half===1&&mn>60){UI.err='Zaznaczona jest I połowa, a minuta to '+mn+"'. Popraw minutę albo przełącz na II połowę.";render();return;}
+ if(F.type==='sfg'&&e.kind==='Rzut rożny'&&!e.side){UI.err='Wybierz stronę rzutu rożnego.';render();return;}
  if(e.x==null&&F.type!=='wej'){UI.err='Zaznacz miejsce zdarzenia na boisku.';render();return;}
  if(F.type==='wej'&&!e.sec){UI.err='Wybierz sektor wejścia.';render();return;}
- if(e.team==='P'&&!e.player){UI.err='Wybierz zawodnika.';render();return;}
+ if(e.team==='P'&&!e.player&&F.type!=='sfg'){UI.err='Wybierz zawodnika.';render();return;}
  if(needAssist(e)&&e.x2==null){UI.err='Zaznacz na boisku miejsce asysty (drugie kliknięcie). Jeśli asysty nie było, ustaw „Typ asysty: Brak”'+(e.team==='P'?' i „Asysta: Brak”':'')+'.';render();return;}
  if(e.team==='R'&&F.type!=='duel'){e.player='Rywal';}
  e.min=Number(F.min);e.vt=String(F.vt||'').trim();
- if(F.wejId){e.wejId=F.wejId;}
- if(F.editId){var old=m.events.filter(function(x){return x.id===F.editId;})[0];e.id=old.id;e.seq=old.seq;if(old.wejId){e.wejId=old.wejId;}m.events[m.events.indexOf(old)]=e;}
+ if(F.wejId){e.wejId=F.wejId;}if(F.sfgId){e.sfgId=F.sfgId;}if(F.chain){e.chain=F.chain;}
+ if(F.editId){var old=m.events.filter(function(x){return x.id===F.editId;})[0];e.id=old.id;e.seq=old.seq;['wejId','sfgId','chain'].forEach(function(k){if(old[k]){e[k]=old[k];}});m.events[m.events.indexOf(old)]=e;}
  else{e.id=uid();e.seq=m.events.reduce(function(a,x){return Math.max(a,x.seq||0);},0)+1;m.events.push(e);}
  saveDB();UI.msg='Zapisano: '+TNAME[e.type]+' · '+(e.team==='R'&&e.type!=='duel'?'Rywal':disp(e.player))+' · '+e.min+"'";
  UI.lastMin=e.min;UI.form=null;UI.pts=[];UI.err='';UI.confirm=null;UI.info='';
+ UI.lastShot=(e.type==='shot'&&e.phase!=='Karny'&&!F.editId)?e.id:null;
+ if(e.type==='sfg'&&e.shot!=='Nie'&&!F.editId){
+  var pl0=sfgPlace(e),at=e.kind,direct=e.shot==='Strzał bezpośredni';
+  newForm('shot',{team:e.team==='P'?'Pilica':'Rywal',phase:'SFG',atype:direct?'Brak':at,_min:e.min,_vt:e.vt,_sfgId:e.id,_fixA:direct?null:pl0,_pts:direct?[pl0]:[]});
+  UI.info=direct?'SFG zapisany. Strzał bezpośredni: miejsce strzału już jest, uzupełnij resztę.':'SFG zapisany. Teraz strzał: kliknij miejsce strzału (miejsce asysty jest już ustawione).';render();return;
+ }
  if(e.type==='wej'&&e.shot==='Tak'&&!F.editId){
   var who=e.team==='P'?(e.tseq&&e.tseq.length?e.tseq[e.tseq.length-1]:e.player):'';
   newForm('shot',{team:e.team==='P'?'Pilica':'Rywal',player:who,_min:e.min,_vt:e.vt,_wejId:e.id});
@@ -621,7 +632,7 @@ function mapHTML(){
 }
 
 /* ---------- widok: podsumowanie ---------- */
-var SROWS=[['gole','Gole'],['xg','xG'],['strz','Strzały'],['celne','Strzały celne'],['zabl','Strzały zablokowane'],['niec','Strzały niecelne'],['duze','Duże szanse'],['setki','Setki'],['wej','Wejścia w pole karne'],['wejLewe skrzydło','Wejścia w pk: lewe skrzydło'],['wejLewy półśrodek','Wejścia w pk: lewy półśrodek'],['wejŚrodek','Wejścia w pk: środek'],['wejPrawy półśrodek','Wejścia w pk: prawy półśrodek'],['wejPrawe skrzydło','Wejścia w pk: prawe skrzydło'],['wejS','Wejścia zakończone strzałem'],['kont','Kontakty w polu karnym'],['dosr','Dośrodkowania'],['dosrC','Dośrodkowania celne'],['sfg','Stałe fragmenty'],['odb','Odbiory'],['odbK','Odbiory do kontry'],['odbPR','Odbiory na połowie rywala'],['odbWysoka','Odbiory: strefa wysoka'],['odbŚrednia','Odbiory: strefa średnia'],['odbNiska','Odbiory: strefa niska'],['str','Straty'],['strG','Groźne straty'],['strWysoka','Straty: strefa wysoka'],['strŚrednia','Straty: strefa średnia'],['strNiska','Straty: strefa niska']];
+var SROWS=[['gole','Gole'],['xg','xG'],['strz','Strzały'],['celne','Strzały celne'],['zabl','Strzały zablokowane'],['niec','Strzały niecelne'],['duze','Duże szanse'],['setki','Setki'],['wej','Wejścia w pole karne'],['wejLewe skrzydło','Wejścia w pk: lewe skrzydło'],['wejLewy półśrodek','Wejścia w pk: lewy półśrodek'],['wejŚrodek','Wejścia w pk: środek'],['wejPrawy półśrodek','Wejścia w pk: prawy półśrodek'],['wejPrawe skrzydło','Wejścia w pk: prawe skrzydło'],['wejS','Wejścia zakończone strzałem'],['kont','Kontakty w polu karnym'],['dosr','Dośrodkowania'],['dosrC','Dośrodkowania celne'],['sfg','Stałe fragmenty'],['sfgRzut rożny','SFG: rzuty rożne'],['sfgRzut wolny','SFG: rzuty wolne'],['sfgDaleki aut','SFG: dalekie auty'],['sfgS','SFG zakończone strzałem'],['odb','Odbiory'],['odbK','Odbiory do kontry'],['odbPR','Odbiory na połowie rywala'],['odbWysoka','Odbiory: strefa wysoka'],['odbŚrednia','Odbiory: strefa średnia'],['odbNiska','Odbiory: strefa niska'],['str','Straty'],['strG','Groźne straty'],['strWysoka','Straty: strefa wysoka'],['strŚrednia','Straty: strefa średnia'],['strNiska','Straty: strefa niska']];
 function teamStats(evs){
  var A={P:{1:{},2:{}},R:{1:{},2:{}}};
  function add(t,h,k,v){A[t][h][k]=(A[t][h][k]||0)+(v===undefined?1:v);}
@@ -634,7 +645,7 @@ function teamStats(evs){
   if(d.wej){add(t,h,'wej');add(t,h,'wej'+entrySec(e));if(entryShot(e)){add(t,h,'wejS');}}
   if(d.wej){add(t,h,'kont',d.kont);}
   if(e.type==='cross'||(e.type==='sfg'&&e.kind!=='Karny'&&e.play==='Dośrodkowanie')){add(t,h,'dosr');if((e.type==='cross'?e.res:e.acc)==='Celne'){add(t,h,'dosrC');}}
-  if(e.type==='sfg'){add(t,h,'sfg');}
+  if(e.type==='sfg'||sfgOfShot(e)){var kk=e.type==='sfg'?e.kind:e.atype;add(t,h,'sfg');add(t,h,'sfg'+kk);if(e.type!=='sfg'||(e.shot&&e.shot!=='Nie')){add(t,h,'sfgS');}}
  });
  return A;
 }
@@ -734,7 +745,7 @@ function exportRows(){
     'Odbiór':d.odb,'Odbiór do kontry':d.odbK,'Strata':d.str,'Groźna strata':d.strG,'Doprowadziło do bramki':e.goal==='Tak'?1:0,
     'Wejście w pk':d.wej,'Sposób wejścia':d.wej?entryHow(e):'','Sektor wejścia':d.wej?entrySec(e):'','Wejście doliczone ze strzału':d.wejAuto?1:'','Zagrał w pk':e.type==='wej'&&e.passer&&e.passer!=='Brak'?e.passer:(d.wejAuto&&e.assist&&e.assist!=='Brak'?e.assist:''),'Kontakty w pk':d.wej?d.kont:'','Kontakty zawodników':d.wej&&e.team==='P'?(e.tseq?kontStr(e):d.wejAuto?e.player+': 1':''):'','Zakończenie wejścia':e.type==='wej'?(e.end||(e.shot==='Tak'?'Strzał':'')):(d.wejAuto?'Strzał':''),'Wejście zakończone strzałem':d.wej?entryShot(e):'',
     'Dośrodkowanie':(e.type==='cross'||(e.type==='sfg'&&e.kind!=='Karny'&&e.play==='Dośrodkowanie'))?1:0,'Dośrodkowanie celne':e.type==='cross'?(e.res==='Celne'?1:0):(e.type==='sfg'&&e.kind!=='Karny'&&e.play==='Dośrodkowanie')?(e.acc==='Celne'?1:0):'',
-    'SFG typ':e.type==='sfg'?e.kind:'','SFG wywalczył':e.type==='sfg'?(e.won!=='Brak'?e.won:''):d.sfgWon,'SFG rozegranie':e.type==='sfg'&&e.kind!=='Karny'?e.play:'','Pierwszy kontakt':e.type==='sfg'&&e.kind!=='Karny'?e.first:'','Zakończone strzałem':(e.type==='cross'||(e.type==='sfg'&&e.kind!=='Karny'))?(e.shot==='Tak'?1:0):'',
+    'SFG typ':e.type==='sfg'?e.kind:'','SFG wywalczył':e.type==='sfg'?(e.won&&e.won!=='Brak'?e.won:''):d.sfgWon,'SFG strona':e.type==='sfg'?(e.side||''):'','SFG rozegranie':e.type==='sfg'?(e.play||''):'','Pierwszy kontakt':e.type==='sfg'?(e.first||''):'','Zakończone strzałem':(e.type==='cross'||e.type==='sfg')?(e.shot&&e.shot!=='Nie'?1:0):'','Strzał po SFG':e.type==='shot'?(e.sfgId||sfgOfShot(e)?1:0):'','Akcja (ID)':e.chain||e.sfgId||e.wejId||'',
     'Notatka':e.note||'','ID':e.id};
    ev.push(row);
    if(d.wejAuto&&e.team==='P'){ko.push({'Mecz':name,'Data':m.date||'','Rywal':m.opp,'Połowa':e.half,'Minuta':e.min,'Zdarzenie':TNAME[e.type],'Zawodnik':e.player,'Kontakty':1,'ID zdarzenia':e.id});}
@@ -797,7 +808,9 @@ document.addEventListener('click',function(ev){
  switch(a){
   case 'tab':UI.tab=v;UI.err='';UI.msg='';break;
   case 'half':UI.half=Number(v);if(UI.form){UI.form.half=UI.half;}break;
-  case 'new':newForm(v);return;
+  case 'new':UI.lastShot=null;newForm(v);return;
+  case 'follow':follow(v);return;
+  case 'endseq':UI.lastShot=null;break;
   case 'edit':editForm(b.dataset.id);return;
   case 'set':UI.form.f[b.dataset.k]=v;normalize(UI.form);UI.err='';if(b.dataset.k==='player'&&(UI.form.type==='odb'||UI.form.type==='str')&&!UI.form.editId){saveForm();return;}break;
   case 'touch':UI.form.f[b.dataset.k].push(v);UI.form.f._auto=null;break;
@@ -810,9 +823,9 @@ document.addEventListener('click',function(ev){
   case 'clearpts':UI.pts=[];break;
   case 'heat':UI.heat=!UI.heat;break;
   case 'del':if(UI.confirm!=='del'+b.dataset.id){UI.confirm='del'+b.dataset.id;break;}
-   m.events=m.events.filter(function(e){return e.id!==b.dataset.id;});m.events.forEach(function(e){if(e.wejId===b.dataset.id){delete e.wejId;}});saveDB();UI.form=null;UI.pts=[];UI.confirm=null;UI.msg='Usunięto zdarzenie.';break;
+   m.events=m.events.filter(function(e){return e.id!==b.dataset.id;});m.events.forEach(function(e){['wejId','sfgId','chain'].forEach(function(k){if(e[k]===b.dataset.id){delete e[k];}});});saveDB();UI.form=null;UI.pts=[];UI.confirm=null;UI.msg='Usunięto zdarzenie.';break;
   case 'rowdel':if(UI.confirm!=='row'+b.dataset.id){UI.confirm='row'+b.dataset.id;break;}
-   m.events=m.events.filter(function(e){return e.id!==b.dataset.id;});m.events.forEach(function(e){if(e.wejId===b.dataset.id){delete e.wejId;}});saveDB();if(UI.form&&UI.form.editId===b.dataset.id){UI.form=null;UI.pts=[];}UI.confirm=null;UI.msg='Usunięto zdarzenie.';break;
+   m.events=m.events.filter(function(e){return e.id!==b.dataset.id;});m.events.forEach(function(e){['wejId','sfgId','chain'].forEach(function(k){if(e[k]===b.dataset.id){delete e[k];}});});saveDB();if(UI.form&&UI.form.editId===b.dataset.id){UI.form=null;UI.pts=[];}UI.confirm=null;UI.msg='Usunięto zdarzenie.';break;
   case 'mscope':UI.map.scope=v;UI.map.player='Wszyscy';break;
   case 'mteam':UI.map.team=v;break;
   case 'mperiod':UI.map.period=v;break;
@@ -861,7 +874,8 @@ document.addEventListener('keydown',function(ev){
  if(ev.key==='Enter'&&UI.form&&tg!=='BUTTON'&&tg!=='TEXTAREA'){ev.preventDefault();saveForm();return;}
  if(typing||UI.form){return;}
  var k=ev.key.toLowerCase();
- for(var i=0;i<PICK.length;i++){if(PICK[i][2].toLowerCase()===k){ev.preventDefault();newForm(PICK[i][0]);return;}}
+ if(lastShotEv()){var fk={d:'Dobitka',z:'Zbiórka',a:'Brak'}[k];if(fk){ev.preventDefault();follow(fk);return;}}
+ for(var i=0;i<PICK.length;i++){if(PICK[i][2].toLowerCase()===k){ev.preventDefault();UI.lastShot=null;newForm(PICK[i][0]);return;}}
 });
 loadDB();
 if(!M()&&DB.matches.length){DB.cur=DB.matches[DB.matches.length-1].id;}
