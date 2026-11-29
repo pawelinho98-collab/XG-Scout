@@ -59,6 +59,24 @@ tr.clk:hover td{background:#222a35}
 .legend div{display:flex;align-items:center;gap:8px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
 .hint{color:var(--sub);font-size:13px}
+.rep{max-width:980px;margin:0 auto;display:grid;gap:16px}
+.rhead{text-align:center}
+.rhead .sc{font-size:44px;font-weight:700;letter-spacing:2px;margin:6px 0}
+.rhead .tm{display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:18px;font-weight:600}
+.rhead .tm span{flex:1}
+.bars h3{margin:4px 0 10px;font-size:17px}
+.brow{padding:8px 0;border-top:1px solid var(--line)}
+.brow:first-of-type{border-top:0}
+.bvals{display:grid;grid-template-columns:72px 1fr 72px;align-items:end;font-size:14px}
+.bvals .l{text-align:left;font-weight:600}.bvals .r{text-align:right;font-weight:600}.bvals .c{text-align:center;color:var(--sub)}
+.bvals small{display:block;font-weight:400;color:var(--mut);font-size:11px}
+.btrack{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-top:6px}
+.btrack div{height:8px;background:var(--chip);border-radius:4px;overflow:hidden;display:flex}
+.btrack div:first-child{justify-content:flex-end}
+.btrack i{display:block;height:100%;border-radius:4px}
+.lead table td{padding:7px 4px}
+.rnote{color:var(--mut);font-size:12px;margin:8px 0 0}
+@media print{header,#tip,.noprint{display:none!important}body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.card{break-inside:avoid}}
 #tip{position:fixed;z-index:50;pointer-events:none;max-width:320px;background:#0B0F14;border:1px solid var(--chipb);border-radius:10px;padding:10px 12px;font-size:13px;line-height:1.45;color:var(--sub);box-shadow:0 6px 20px rgba(0,0,0,.45);display:none}
 #tip b{color:var(--tx)}
 #tip .tt{font-weight:600;color:var(--tx);margin-bottom:4px}
@@ -88,7 +106,7 @@ function loadDB(){try{var s=localStorage.getItem(KEY);if(s){var d=JSON.parse(s);
 function saveDB(){try{localStorage.setItem(KEY,JSON.stringify(DB));}catch(e){memOnly=true;}}
 var UI={heat:true,tab:'log',half:1,lastMin:'',pts:[],form:null,err:'',confirm:null,
  map:{scope:'Ten mecz',team:'Obie',period:'Cały mecz',view:'Punkty',player:'Wszyscy',assists:false,types:{shot:true,duel:true,air:true,odb:true,str:true,wej:false,cross:false,sfg:false}},
- sum:{scope:'Ten mecz'},msg:''};
+ sum:{scope:'Ten mecz'},rep:{half:0},msg:''};
 function M(){for(var i=0;i<DB.matches.length;i++){if(DB.matches[i].id===DB.cur){return DB.matches[i];}}return null;}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7);}
 function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];});}
@@ -421,7 +439,7 @@ function renderHeader(){
  else{$('#score').innerHTML='<small>Brak meczu</small>Dodaj mecz w zakładce „Mecze i dane”';}
  $('#matchSel').innerHTML=DB.matches.length?DB.matches.map(function(x){return '<option value="'+x.id+'"'+(x.id===DB.cur?' selected':'')+'>'+esc((x.date||'')+' · '+x.opp)+'</option>';}).join(''):'<option>Brak meczów</option>';
  $('#halfRow').innerHTML=[1,2].map(function(h){return '<button class="chip'+(UI.half===h?' on':'')+'" data-act="half" data-v="'+h+'" aria-pressed="'+(UI.half===h)+'">'+(h===1?'I połowa':'II połowa')+'</button>';}).join('');
- var tabs=[['log','Logowanie'],['map','Mapa'],['sum','Podsumowanie'],['squad','Skład i zmiany'],['data','Mecze i dane']];
+ var tabs=[['log','Logowanie'],['map','Mapa'],['rep','Raport meczu'],['sum','Podsumowanie'],['squad','Skład i zmiany'],['data','Mecze i dane']];
  $('#tabs').innerHTML=tabs.map(function(t){return '<button class="chip'+(UI.tab===t[0]?' on':'')+'" data-act="tab" data-v="'+t[0]+'">'+t[1]+'</button>';}).join('');
 }
 
@@ -697,6 +715,106 @@ function sumHTML(){
  +'<div class="card"><h2>Zawodnicy Pilicy</h2><div class="scroll"><table><thead><tr><th>Zawodnik</th><th class="num">Min</th><th class="num">Strzały</th><th class="num">Gole</th><th class="num">xG</th><th class="num">Asysty</th><th class="num">xA</th><th class="num">Duże szanse</th><th class="num">1v1 wygr. / razem</th><th class="num">Powietrze wygr. / razem</th><th class="num">Odbiory</th><th class="num">Straty</th><th class="num">Groźne straty</th><th class="num">Wejścia w pk</th><th class="num">Zagrania w pk</th><th class="num">Kontakty w pk</th><th class="num">Dośr. celne / razem</th><th class="num">Wywalczone SFG</th><th class="num">Wykonane SFG</th></tr></thead><tbody>'+prow+'</tbody></table></div><p class="note">Minuty liczą się ze składu i zmian. Bez wpisanego składu wynoszą 0.</p></div>';
 }
 
+/* ---------- widok: raport meczu ---------- */
+function repStats(m,half){
+ var S={P:{},R:{}};function add(t,k,v){S[t][k]=(S[t][k]||0)+(v===undefined?1:v);}
+ m.events.forEach(function(e){
+  if(half&&e.half!==half){return;}
+  var d=derive(e),t=e.team==='R'&&e.type!=='duel'?'R':'P';
+  if(e.type==='shot'){var c=shotCalc(e);add(t,'strz');add(t,'xg',c.xg);if(d.goal){add(t,'gole');}if(d.onT){add(t,'celne');add(t,'xgC',c.xg);}if(e.res==='Obroniony'){add(t,'xgSav',c.xg);}
+   if(e.res==='Zablokowany'){add(t,'zabl');}else if(!d.onT){add(t,'niec');}
+   if(e.res==='Słupek lub poprzeczka'){add(t,'slupek');}
+   if(e.phase==='Karny'||inBox(e.x,e.y,e.team)){add(t,'zPK');}else{add(t,'spoza');}
+   if(d.big){add(t,'duze');}if(e.setka==='Tak'){add(t,'setki');}if(d.sam){add(t,'sam');}
+   if(d.goal&&e.body==='Głowa'){add(t,'goleG');}
+   if(e.phase==='Karny'){add(t,'karne');}
+  }
+  if(d.wej){add(t,'wej');add(t,'kont',d.kont);if(entryShot(e)){add(t,'wejS');}}
+  if(e.type==='sfg'||sfgOfShot(e)){var kk=e.type==='sfg'?e.kind:e.atype;add(t,kk==='Rzut rożny'?'rozne':kk==='Rzut wolny'?'wolne':'auty');if(e.type!=='sfg'||(e.shot&&e.shot!=='Nie')){add(t,'sfgS');}}
+  if(t==='P'){
+   if(d.odb){add('P','odb');if(d.odbK){add('P','odbK');}if(e.x>52.5){add('P','odbPR');}if(e.type==='odb'&&e.goal==='Tak'){add('P','odbGol');}}
+   if(d.str){add('P','str');if(d.strG){add('P','strG');}if(e.type==='str'&&e.goal==='Tak'){add('P','strGol');}}
+  }
+ });
+ // rywal: odbiory i straty jako lustro naszych
+ S.R.odb=S.P.str||0;S.R.odbK=S.P.strG||0;S.R.str=S.P.odb||0;S.R.strG=S.P.odbK||0;S.R.strGol=S.P.odbGol||0;S.R.odbGol=S.P.strGol||0;
+ ['P','R'].forEach(function(t){var o=t==='P'?'R':'P';S[t].obrony=(S[o].celne||0)-(S[o].gole||0);});
+ return S;
+}
+function bar(label,a,b,fmt,sub){
+ var nb=b===null;a=a||0;b=b||0;var tot=a+b,pa=tot?a/tot*100:0,pb=tot?b/tot*100:0;
+ var f=fmt||function(x){return x;};
+ return '<div class="brow"><div class="bvals"><div class="l">'+f(a)+(sub?'<small>'+sub[0]+'</small>':'')+'</div><div class="c">'+label+'</div><div class="r">'+(nb?'–':f(b))+(sub?'<small>'+sub[1]+'</small>':'')+'</div></div>'
+  +'<div class="btrack"><div><i style="width:'+pa+'%;background:'+CP+';opacity:'+(a>=b?1:.45)+'"></i></div><div><i style="width:'+pb+'%;background:'+CR+';opacity:'+(b>=a?1:.45)+'"></i></div></div></div>';
+}
+function pct(x,y){return y?Math.round(x/y*100)+'%':'–';}
+var POSXY={'1':[34,95],'2':[59,80],'3':[9,80],'4':[43,86],'5':[25,86],'6':[34,70],'8':[46,55],'10':[22,55],'7':[60,40],'11':[8,40],'9':[34,24]};
+function lineupSVG(m,P){
+ var L=lineup(m),st=L.start.slice(),used={};
+ var pts=st.map(function(p,i){var k=String(p.pos||'').trim(),xy=POSXY[k];if(xy&&!used[k]){used[k]=1;return {n:p.n,x:xy[0],y:xy[1],k:k};}return null;});
+ var free=pts.map(function(x,i){return x?null:i;}).filter(function(i){return i!==null;});
+ free.forEach(function(i,j){pts[i]={n:st[i].n,x:6+(j%5)*14,y:10+Math.floor(j/5)*8,k:String(st[i].pos||'')};});
+ var s='stroke="#6F9C84" stroke-width=".3" fill="none"';
+ var g='<rect x=".5" y=".5" width="67" height="104" '+s+'/><line x1=".5" y1="52.5" x2="67.5" y2="52.5" '+s+'/><circle cx="34" cy="52.5" r="9.15" '+s+'/>'
+  +'<rect x="13.84" y=".5" width="40.32" height="16.5" '+s+'/><rect x="13.84" y="88" width="40.32" height="16.5" '+s+'/><rect x="24.84" y=".5" width="18.32" height="5.5" '+s+'/><rect x="24.84" y="99" width="18.32" height="5.5" '+s+'/>';
+ pts.forEach(function(p){if(!p){return;}var q=P[p.n]||{},b=[];
+  if(q.gole){b.push(q.gole>1?q.gole+'G':'G');}if(q.as){b.push(q.as>1?q.as+'A':'A');}
+  var xg=q.xg?'xG '+f2(q.xg):'';
+  g+='<g><circle cx="'+p.x+'" cy="'+p.y+'" r="3.4" fill="'+CP+'" stroke="#0B1520" stroke-width=".4"/><text x="'+p.x+'" y="'+(p.y+1.2)+'" text-anchor="middle" font-size="3.2" font-weight="700" fill="#0B1520">'+esc(p.k||'')+'</text>'
+   +'<text x="'+p.x+'" y="'+(p.y+6.8)+'" text-anchor="middle" font-size="2.9" fill="#E8ECF1">'+esc(shortName(p.n))+'</text>'
+   +(b.length||xg?'<text x="'+p.x+'" y="'+(p.y+10)+'" text-anchor="middle" font-size="2.5" fill="#7CC4FF">'+esc(b.concat(xg?[xg]:[]).join(' · '))+'</text>':'')+'</g>';});
+ return '<svg viewBox="-1 -1 70 107" style="width:100%;max-width:420px;display:block;margin:0 auto;background:#1F3A2D;border-radius:10px" role="img" aria-label="Wyjściowy skład Pilicy">'+g+'</svg>';
+}
+function xgFlowSVG(m){
+ var ev=sorted(m).filter(function(e){return e.type==='shot';}),len=Math.max(90,Number(m.len)||90);
+ var cp=0,cr=0,ptsP=[[0,0]],ptsR=[[0,0]],goals=[];
+ ev.forEach(function(e){var mn=Math.min(len,e.half===2?Math.max(46,absMin(e)):Math.min(50,absMin(e)));var x=shotCalc(e).xg;
+  if(e.team==='P'){ptsP.push([mn,cp]);cp+=x;ptsP.push([mn,cp]);if(e.res==='Gol'){goals.push([mn,cp,CP]);}}else{ptsR.push([mn,cr]);cr+=x;ptsR.push([mn,cr]);if(e.res==='Gol'){goals.push([mn,cr,CR]);}}});
+ ptsP.push([len,cp]);ptsR.push([len,cr]);
+ var W=640,H=200,top=Math.max(1,Math.ceil(Math.max(cp,cr)*2)/2);
+ function X(v){return 34+v/len*(W-46);}function Y(v){return H-18-v/top*(H-30);}
+ function path(a){return a.map(function(p,i){return (i?'L':'M')+X(p[0]).toFixed(1)+' '+Y(p[1]).toFixed(1);}).join('');}
+ var g='';[0,top/2,top].forEach(function(v){g+='<line x1="34" x2="'+(W-10)+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="#2C3440" stroke-width=".6"/><text x="28" y="'+(Y(v)+3)+'" text-anchor="end" font-size="11" fill="#9AA6B5">'+f2(v)+'</text>';});
+ [0,45,len].forEach(function(v){g+='<text x="'+X(v)+'" y="'+(H-6)+'" text-anchor="middle" font-size="11" fill="#9AA6B5">'+v+"'</text>";});
+ g+='<line x1="'+X(45)+'" x2="'+X(45)+'" y1="'+Y(top)+'" y2="'+Y(0)+'" stroke="#3A4553" stroke-dasharray="2 2" stroke-width=".6"/>';
+ g+='<path d="'+path(ptsR)+'" fill="none" stroke="'+CR+'" stroke-width="2.2"/><path d="'+path(ptsP)+'" fill="none" stroke="'+CP+'" stroke-width="2.2"/>';
+ goals.forEach(function(q){g+='<circle cx="'+X(q[0])+'" cy="'+Y(q[1])+'" r="5" fill="'+q[2]+'" stroke="#12161C" stroke-width="1.5"/>';});
+ return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;display:block" role="img" aria-label="Przyrost xG w trakcie meczu">'+g+'</svg>';
+}
+function repHTML(){
+ var m=M();if(!m){return '<div class="card"><h2>Raport meczu</h2><p class="hint">Najpierw dodaj mecz.</p></div>';}
+ var h=UI.rep.half,S=repStats(m,h),P=S.P,R=S.R,sc=scoreOf(m),home=m.venue!=='Wyjazd';
+ var tl='Pilica Koniecpol',tr=esc(m.opp);
+ var hdr='<div class="card rhead"><div class="hint">'+esc([m.comp,m.round?('kolejka '+m.round):'',home?'mecz u siebie':'mecz wyjazdowy',m.date].filter(Boolean).join(' · '))+'</div>'
+  +'<div class="tm"><span style="text-align:left;color:'+CP+'">'+tl+'</span><span class="sc" style="flex:0 0 auto">'+sc[0]+' – '+sc[1]+'</span><span style="text-align:right;color:'+CR+'">'+tr+'</span></div>'
+  +'<div class="row noprint" style="justify-content:center;margin-top:8px">'+[[0,'Mecz'],[1,'1. połowa'],[2,'2. połowa']].map(function(o){return '<button class="chip'+(h===o[0]?' on':'')+'" data-act="rhalf" data-v="'+o[0]+'" aria-pressed="'+(h===o[0])+'">'+o[1]+'</button>';}).join('')+'<button class="btn" data-act="rprint">Zapisz PDF / drukuj</button></div>'
+  +'</div>';
+ function sec(t,rows){return '<div class="card bars"><h3>'+t+'</h3>'+rows.join('')+'</div>';}
+ var F2=function(x){return f2(x);};
+ var top=sec('Top statystyki',[bar('Oczekiwane gole (xG)',P.xg,R.xg,F2),bar('Strzały łącznie',P.strz,R.strz),bar('Strzały celne',P.celne,R.celne),bar('Duże szanse',P.duze,R.duze),bar('Wejścia w pole karne',P.wej,R.wej),bar('Rzuty rożne',P.rozne,R.rozne),bar('Groźne straty',P.strG,R.strG)]);
+ var shots=sec('Strzały',[bar('Oczekiwane gole (xG)',P.xg,R.xg,F2),bar('xG strzałów celnych',P.xgC,R.xgC,F2),bar('Strzały łącznie',P.strz,R.strz),bar('Strzały celne',P.celne,R.celne),bar('Strzały niecelne',P.niec,R.niec),bar('Strzały zablokowane',P.zabl,R.zabl),bar('Strzały z pola karnego',P.zPK,R.zPK),bar('Strzały spoza pola karnego',P.spoza,R.spoza),bar('Słupek lub poprzeczka',P.slupek,R.slupek),bar('Bramki głową',P.goleG,R.goleG)]);
+ var att=sec('Atak',[bar('Duże szanse',P.duze,R.duze),bar('Setki',P.setki,R.setki),bar('Sam na sam',P.sam,R.sam),bar('Wejścia w pole karne',P.wej,R.wej),bar('Wejścia zakończone strzałem',P.wejS,R.wejS,null,[pct(P.wejS||0,P.wej||0),pct(R.wejS||0,R.wej||0)]),bar('Kontakty w polu karnym przeciwnika',P.kont,R.kont),bar('Rzuty rożne',P.rozne,R.rozne),bar('Rzuty wolne (zalogowane)',P.wolne,R.wolne),bar('Dalekie auty',P.auty,R.auty),bar('SFG zakończone strzałem',P.sfgS,R.sfgS)]);
+ var def=sec('Odbiory i straty',[bar('Odbiory',P.odb,R.odb),bar('Odbiory do kontry',P.odbK,R.odbK),bar('Odbiory na połowie rywala',P.odbPR,null),bar('Straty',P.str,R.str),bar('Groźne straty',P.strG,R.strG),bar('Straty skutkujące straconym golem',P.strGol,R.strGol)]);
+ def=def.slice(0,-6)+'<p class="rnote">Odbiory i straty rywala to lustro naszych: jego odbiór = nasza strata, jego groźna strata = nasz odbiór do kontry. „Odbiory na połowie rywala” liczymy tylko dla Pilicy.</p></div>';
+ var gk=sec('Bramkarze',[bar('Obrony bramkarza',P.obrony,R.obrony),bar('xG strzałów celnych przeciw',R.xgC,P.xgC,F2),bar('xG obronionych strzałów',R.xgSav,P.xgSav,F2)]);
+ // liderzy - cały mecz
+ var PS=playerStats([m]),names=Object.keys(PS);
+ function leaders(t,key,fmt){var a=names.filter(function(n){return (PS[n][key]||0)>0;}).sort(function(x,y){return PS[y][key]-PS[x][key];}).slice(0,3);
+  return '<div class="card lead"><h3 style="margin:0 0 6px">'+t+'</h3>'+(a.length?'<table><tbody>'+a.map(function(n,i){return '<tr><td style="width:24px;color:var(--mut)">'+(i+1)+'.</td><td>'+esc(n)+'</td><td class="num"><b>'+(fmt?fmt(PS[n][key]):PS[n][key])+'</b></td></tr>';}).join('')+'</tbody></table>':'<p class="hint">Brak danych.</p>')+'</div>';}
+ var lead='<h2 style="margin:8px 0 0">Liderzy Pilicy (cały mecz)</h2><div class="grid2">'+leaders('Strzały','strz')+leaders('Oczekiwane gole (xG)','xg',F2)+leaders('Kontakty w polu karnym','kon')+leaders('Odbiory','odb')+leaders('Oczekiwane asysty (xA)','xa',F2)+leaders('Wejścia w pole karne','wej')+'</div>';
+ // skład
+ var L=lineup(m),subs=L.subs.slice().sort(function(a,b){return a.min-b.min;});
+ var sq='<div class="card"><h3 style="margin:0 0 10px">Skład Pilicy</h3>'+(L.start.length?lineupSVG(m,PS):'<p class="hint">Brak wpisanego składu.</p>')
+  +'<p class="rnote">W kółku numer pozycji ze składu. Pod nazwiskiem: G – gol, A – asysta, xG zawodnika.</p>'
+  +'<h3>Zmiany</h3>'+(subs.length?'<table><tbody>'+subs.map(function(s){var q=PS[s.inn]||{};return '<tr><td style="width:44px">'+s.min+"'</td><td>"+esc(shortName(s.inn))+' <span style="color:var(--mut)">za '+esc(shortName(s.out))+'</span></td><td class="num" style="color:var(--acc)">'+[q.gole?'G':'',q.as?'A':'',q.xg?'xG '+f2(q.xg):''].filter(Boolean).join(' · ')+'</td></tr>';}).join('')+'</tbody></table>':'<p class="hint">Brak zmian.</p>')+'</div>';
+ // mapa strzałów i przebieg xG
+ var shotEv=sorted(m).filter(function(e){return e.type==='shot'&&(!h||e.half===h);});
+ TIPS.repPitch=shotEv;
+ var map='<div class="card"><h3 style="margin:0 0 10px">Mapa strzałów'+(h?' ('+h+'. połowa)':'')+'</h3><svg class="pitch" id="repPitch" viewBox="-2 -2 109 72" role="img" aria-label="Mapa strzałów" style="background:#1F3A2D;border-radius:10px">'+pitchLines()+shotEv.map(iconSVG).join('')+'</svg><p class="rnote">Pilica atakuje w prawo. Większe koło = wyższe xG; pełne – gol, puste – obroniony, Z – zablokowany, krzyżyk – niecelny.</p></div>';
+ var flow='<div class="card"><h3 style="margin:0 0 10px">Przebieg xG</h3>'+xgFlowSVG(m)+'<p class="rnote">Narastające xG: niebieska linia Pilica, pomarańczowa rywal; kropki to gole.</p></div>';
+ return '<div class="rep">'+hdr+top+map+flow+shots+att+def+gk+sq+lead+'</div>';
+}
+
 /* ---------- widok: skład ---------- */
 function squadHTML(){
  var m=M();if(!m){return '<div class="card"><h2>Skład i zmiany</h2><p class="hint">Najpierw dodaj mecz.</p></div>';}
@@ -799,7 +917,7 @@ function doImport(file){
 /* ---------- render i zdarzenia ---------- */
 function render(){
  renderHeader();
- var h=UI.tab==='log'?logHTML():UI.tab==='map'?mapHTML():UI.tab==='sum'?sumHTML():UI.tab==='squad'?squadHTML():dataHTML();
+ var h=UI.tab==='log'?logHTML():UI.tab==='map'?mapHTML():UI.tab==='rep'?repHTML():UI.tab==='sum'?sumHTML():UI.tab==='squad'?squadHTML():dataHTML();
  $('#app').innerHTML=h;
  hideTip();
  if(UI.form){UI.form._rk=rosterKey();if(UI.form.focus){UI.form.focus=false;var fm=$('#fMin');if(fm){fm.focus();}}}
@@ -819,6 +937,8 @@ document.addEventListener('click',function(ev){
  if(a!=='del'&&a!=='mdel'&&a!=='rowdel'){UI.confirm=null;}
  switch(a){
   case 'tab':UI.tab=v;UI.err='';UI.msg='';break;
+  case 'rhalf':UI.rep.half=Number(v);break;
+  case 'rprint':window.print();return;
   case 'half':UI.half=Number(v);if(UI.form){UI.form.half=UI.half;}break;
   case 'new':UI.lastShot=null;newForm(v);return;
   case 'follow':follow(v);return;
