@@ -217,10 +217,14 @@ var DEFS={
    {k:'tseq',l:'Kontakty w polu karnym po dośrodkowaniu: kliknij zawodnika przy każdym kontakcie',type:'pcount',show:function(f){return isP(f)&&f.res==='Celne';}},
    {k:'contacts',l:'Kontakty z piłką w polu karnym',type:'num',show:function(f){return !isP(f)&&f.res==='Celne';}},
    {k:'shot',l:'Zakończone strzałem',o:TN}]},
- sfg:{d:{team:'Pilica',kind:'Rzut rożny',side:'',shot:'Nie',note:''},
+ sfg:{d:{team:'Pilica',kind:'Rzut rożny',side:'',won:'Brak',player:'',tseq:[],contacts:0,shot:'Nie',note:''},
   f:[{k:'team',l:'Drużyna',o:TEAM},{k:'kind',l:'Rodzaj',o:SFGAT,note:'Karny loguj od razu jako strzał (faza: Karny).'},
    {k:'side',l:'Strona (z perspektywy wykonującej drużyny)',o:['Lewa','Prawa'],show:function(f){return f.kind==='Rzut rożny';}},
-   {k:'shot',l:'Zakończony strzałem',o:function(f){return f.kind==='Rzut wolny'?['Nie','Tak','Strzał bezpośredni']:TN;},note:'Przy „Tak” po zapisaniu otworzy się strzał z miejscem asysty w miejscu stałego fragmentu.'}]}
+   {k:'won',l:'Kto wywalczył',o:plB,show:isP},
+   {k:'player',l:'Kto wykonuje',o:pl,show:isP,note:'Podpowiada się ostatni wykonawca tego rodzaju SFG (przy rożnym: z tej samej strony).'},
+   {k:'tseq',l:'Kontakty w polu karnym: kliknij zawodnika przy każdym kontakcie (razem ze strzelającym)',type:'pcount',show:isP},
+   {k:'contacts',l:'Kontakty rywala w polu karnym',type:'num',show:function(f){return !isP(f);}},
+   {k:'shot',l:'Zakończony strzałem',o:function(f){return f.kind==='Rzut wolny'?['Nie','Tak','Strzał bezpośredni']:TN;},note:'Kontakt w polu karnym oznacza też wejście w pole karne (sposób: SFG). Przy „Tak” po zapisaniu otworzy się strzał z miejscem asysty w miejscu stałego fragmentu.'}]}
 };
 
 /* ---------- pochodne znaczniki ---------- */
@@ -259,6 +263,8 @@ function derive(e){
  if(e.type==='wej'){d.wej=1;}
  if(e.type==='cross'&&e.res==='Celne'){d.wej=1;}
  if(e.type==='sfg'&&e.play&&e.kind!=='Karny'&&e.play==='Dośrodkowanie'&&e.acc==='Celne'&&e.shot!=='Tak'){d.wej=1;}
+ if(e.type==='sfg'&&!e.play&&kontOf(e)>0){d.wej=1;}
+ if(e.type==='sfg'&&e.won&&e.won!=='Brak'){d.sfgWon=e.won;}
  if(d.wej){d.kont=kontOf(e);}
  if(d.odb){d.cats.push('odb');}
  if(d.str){d.cats.push('str');}
@@ -285,7 +291,7 @@ function resText(e){
   case 'str':return e.kind?e.kind+(e.danger==='Tak'?' · groźna':''):(e.danger==='Tak'?'Groźna strata':'Strata')+(e.goal==='Tak'?' · stracona bramka':'');
   case 'wej':return e.how+(e.sec?' · '+e.sec.toLowerCase():'')+' · kontakty: '+kontOf(e)+(e.end?' · '+e.end.toLowerCase():(e.shot==='Tak'?' · strzał':''));
   case 'cross':return e.res+(e.shot==='Tak'?' · strzał':'');
-  case 'sfg':return e.kind+(e.side?' · '+e.side.toLowerCase():'')+(e.play?' · '+e.play.toLowerCase():'')+(e.shot&&e.shot!=='Nie'?' · '+(e.shot==='Tak'?'strzał':e.shot.toLowerCase()):'');
+  case 'sfg':return e.kind+(e.side?' · '+e.side.toLowerCase():'')+(!e.play&&kontOf(e)?' · kontakty w pk: '+kontOf(e):'')+(e.won&&e.won!=='Brak'?' · wywalczył: '+disp(e.won):'')+(e.play?' · '+e.play.toLowerCase():'')+(e.shot&&e.shot!=='Nie'?' · '+(e.shot==='Tak'?'strzał':e.shot.toLowerCase()):'');
  }
  return '';
 }
@@ -510,8 +516,10 @@ function assistHTML(e){
  return '<div class="tmin'+(ok?'':' miss')+'" style="display:block"><div class="lbl" style="margin:0 0 4px">Miejsce asysty (wymagane)</div><b style="color:'+(ok?'var(--acc)':'var(--bad)')+'">'+(ok?'✓ ':'')+esc(txt)+'</b></div>';
 }
 function rosterKey(){return pl().join('|');}
+function lastExec(team,kind,side){var m=M();if(!m){return '';}var r=sorted(m).filter(function(e){return e.type==='sfg'&&e.team===team&&e.kind===kind&&e.player&&e.player!=='Rywal'&&(kind!=='Rzut rożny'||!side||e.side===side);}).pop();return r?r.player:'';}
 function normalize(F){
  var f=F.f;
+ if(F.type==='sfg'&&isP(f)&&!f._execSet){var le=lastExec('P',f.kind,f.side);if(le&&pl().indexOf(le)>=0){f.player=le;}}
  if(F.type==='duel'){var o=OUTS[f.side+'|'+f.res];if(o.indexOf(f.out)<0){f.out=o[0];}}
  if(F.type==='shot'&&f.phase==='Karny'){f.atype='Brak';}
  if(F.type==='wej'&&isP(f)&&f.player&&(!f.tseq.length||(f.tseq.length===1&&f.tseq[0]===f._auto))){f.tseq=[f.player];f._auto=f.player;}
@@ -522,6 +530,7 @@ function newForm(type,pre){
  if(type==='strG'){type='str';pre={danger:'Tak'};}
  var f=JSON.parse(JSON.stringify(DEFS[type].d));
  if(pre){Object.keys(pre).forEach(function(k){if(k.charAt(0)!=='_'){f[k]=pre[k];}});}
+ if(type==='sfg'){normalize({type:'sfg',f:f});}
  UI.form={type:type,f:f,half:UI.half,min:pre&&pre._min?pre._min:'',vt:pre&&pre._vt?pre._vt:'',editId:null,focus:!(pre&&pre._min),wejId:pre&&pre._wejId?pre._wejId:null,sfgId:pre&&pre._sfgId?pre._sfgId:null,chain:pre&&pre._chain?pre._chain:null,fixA:pre&&pre._fixA?pre._fixA:null};if(type==='wej'){UI.pts=[];}if(pre&&pre._pts){UI.pts=pre._pts.filter(Boolean);}UI.err='';UI.msg='';UI.confirm=null;render();
 }
 function editForm(id){
@@ -547,11 +556,13 @@ function saveForm(){
  if(F.type==='sfg'&&e.kind==='Rzut rożny'&&!e.side){UI.err='Wybierz stronę rzutu rożnego.';render();return;}
  if(e.x==null&&F.type!=='wej'){UI.err='Zaznacz miejsce zdarzenia na boisku.';render();return;}
  if(F.type==='wej'&&!e.sec){UI.err='Wybierz sektor wejścia.';render();return;}
- if(e.team==='P'&&!e.player&&F.type!=='sfg'){UI.err='Wybierz zawodnika.';render();return;}
+ if(e.team==='P'&&!e.player){UI.err=F.type==='sfg'?'Wybierz, kto wykonuje stały fragment.':'Wybierz zawodnika.';render();return;}
  if(needAssist(e)&&e.x2==null){UI.err='Zaznacz na boisku miejsce asysty (drugie kliknięcie). Jeśli asysty nie było, ustaw „Typ asysty: Brak”'+(e.team==='P'?' i „Asysta: Brak”':'')+'.';render();return;}
  if(e.team==='R'&&F.type!=='duel'){e.player='Rywal';}
  e.min=Number(F.min);e.vt=String(F.vt||'').trim();
- if(F.wejId){e.wejId=F.wejId;}if(F.sfgId){e.sfgId=F.sfgId;}if(F.chain){e.chain=F.chain;}
+ if(F.wejId){e.wejId=F.wejId;}if(F.sfgId){e.sfgId=F.sfgId;}
+ if(e.sfgId&&!F.editId&&inBox(e.x,e.y,e.team)){var sf=m.events.filter(function(x){return x.id===e.sfgId;})[0];
+  if(sf&&!sf.play&&kontOf(sf)===0){if(e.team==='P'){sf.tseq=[e.player];}else{sf.contacts=1;}}}if(F.chain){e.chain=F.chain;}
  if(F.editId){var old=m.events.filter(function(x){return x.id===F.editId;})[0];e.id=old.id;e.seq=old.seq;['wejId','sfgId','chain'].forEach(function(k){if(old[k]){e[k]=old[k];}});m.events[m.events.indexOf(old)]=e;}
  else{e.id=uid();e.seq=m.events.reduce(function(a,x){return Math.max(a,x.seq||0);},0)+1;m.events.push(e);}
  saveDB();UI.msg='Zapisano: '+TNAME[e.type]+' · '+(e.team==='R'&&e.type!=='duel'?'Rywal':disp(e.player))+' · '+e.min+"'";
@@ -559,7 +570,7 @@ function saveForm(){
  UI.lastShot=(e.type==='shot'&&e.phase!=='Karny'&&!F.editId)?e.id:null;
  if(e.type==='sfg'&&e.shot!=='Nie'&&!F.editId){
   var pl0=sfgPlace(e),at=e.kind,direct=e.shot==='Strzał bezpośredni';
-  newForm('shot',{team:e.team==='P'?'Pilica':'Rywal',phase:'SFG',atype:direct?'Brak':at,_min:e.min,_vt:e.vt,_sfgId:e.id,_fixA:direct?null:pl0,_pts:direct?[pl0]:[]});
+  newForm('shot',{team:e.team==='P'?'Pilica':'Rywal',player:e.team==='P'?(direct?e.player:(e.tseq&&e.tseq.length?e.tseq[e.tseq.length-1]:'')):'',assist:e.team==='P'&&!direct?e.player:'Brak',phase:'SFG',atype:direct?'Brak':at,_min:e.min,_vt:e.vt,_sfgId:e.id,_fixA:direct?null:pl0,_pts:direct?[pl0]:[]});
   UI.info=direct?'SFG zapisany. Strzał bezpośredni: miejsce strzału już jest, uzupełnij resztę.':'SFG zapisany. Teraz strzał: kliknij miejsce strzału (miejsce asysty jest już ustawione).';render();return;
  }
  if(e.type==='wej'&&e.shot==='Tak'&&!F.editId){
@@ -659,13 +670,14 @@ function playerStats(ms){
    if(d.wej&&e.team==='P'&&e.tseq){e.tseq.forEach(function(n){g(n).kon++;});}
    if(d.wejAuto&&e.team==='P'){g(e.player).kon++;g(e.player).wej++;if(e.assist&&e.assist!=='Brak'){g(e.assist).wejPod++;}}
    if(e.type==='wej'&&e.team==='P'&&e.passer&&e.passer!=='Brak'){g(e.passer).wejPod++;}
+   if(d.sfgWon&&e.team==='P'){g(d.sfgWon).sfgW++;}
    if(e.team!=='P'||!e.player){return;}
    var p=g(e.player);
    if(e.type==='shot'){var c=shotCalc(e);p.strz++;p.xg+=c.xg;p.gole+=d.goal;p.duze+=d.big;if(e.assist&&e.assist!=='Brak'){var a=g(e.assist);a.xa+=c.xg;a.as+=d.goal;}}
    if(d.odb){p.odb++;}if(d.str){p.str++;}if(d.strG){p.strG++;}
    if(e.type==='wej'){p.wej++;}
    if(e.type==='cross'){p.dos++;if(e.res==='Celne'){p.dosC++;}}
-   if(d.sfgWon){p.sfgW++;}
+   if(e.type==='sfg'){p.sfgX=(p.sfgX||0)+1;}
   });
  });
  return P;
@@ -679,10 +691,10 @@ function sumHTML(){
  var rows=SROWS.map(function(r){var rivalNA=(r[0]==='poj'||r[0]==='pojW');
   return '<tr><td>'+r[1]+'</td>'+[1,2,0].map(function(h){return '<td class="num">'+v('P',h,r[0])+'</td>';}).join('')+[1,2,0].map(function(h){return '<td class="num">'+(rivalNA?'–':v('R',h,r[0]))+'</td>';}).join('')+'</tr>';}).join('');
  var P=playerStats(ms),names=Object.keys(P).sort(function(a,b){return DB.roster.indexOf(a)-DB.roster.indexOf(b);});
- var prow=names.map(function(n){var p=P[n];return '<tr><td>'+esc(n)+'</td><td class="num">'+p.min+'</td><td class="num">'+p.strz+'</td><td class="num">'+p.gole+'</td><td class="num">'+f2(p.xg)+'</td><td class="num">'+p.as+'</td><td class="num">'+f2(p.xa)+'</td><td class="num">'+p.duze+'</td><td class="num">'+p.d1w+' / '+p.d1+'</td><td class="num">'+p.daw+' / '+p.da+'</td><td class="num">'+p.odb+'</td><td class="num">'+p.str+'</td><td class="num">'+p.strG+'</td><td class="num">'+p.wej+'</td><td class="num">'+p.wejPod+'</td><td class="num">'+p.kon+'</td><td class="num">'+p.dosC+' / '+p.dos+'</td><td class="num">'+p.sfgW+'</td></tr>';}).join('');
+ var prow=names.map(function(n){var p=P[n];return '<tr><td>'+esc(n)+'</td><td class="num">'+p.min+'</td><td class="num">'+p.strz+'</td><td class="num">'+p.gole+'</td><td class="num">'+f2(p.xg)+'</td><td class="num">'+p.as+'</td><td class="num">'+f2(p.xa)+'</td><td class="num">'+p.duze+'</td><td class="num">'+p.d1w+' / '+p.d1+'</td><td class="num">'+p.daw+' / '+p.da+'</td><td class="num">'+p.odb+'</td><td class="num">'+p.str+'</td><td class="num">'+p.strG+'</td><td class="num">'+p.wej+'</td><td class="num">'+p.wejPod+'</td><td class="num">'+p.kon+'</td><td class="num">'+p.dosC+' / '+p.dos+'</td><td class="num">'+p.sfgW+'</td><td class="num">'+(p.sfgX||0)+'</td></tr>';}).join('');
  return '<div class="card"><div class="row" style="justify-content:space-between;margin-bottom:10px"><h2 style="margin:0">Statystyki drużyn</h2>'+chipRow('Zakres','sscope',['Ten mecz','Sezon'],sc)+'</div>'
  +'<div class="scroll"><table><thead><tr><th></th><th class="num">Pilica I poł.</th><th class="num">Pilica II poł.</th><th class="num">Pilica razem</th><th class="num">Rywal I poł.</th><th class="num">Rywal II poł.</th><th class="num">Rywal razem</th></tr></thead><tbody>'+rows+'</tbody></table></div></div>'
- +'<div class="card"><h2>Zawodnicy Pilicy</h2><div class="scroll"><table><thead><tr><th>Zawodnik</th><th class="num">Min</th><th class="num">Strzały</th><th class="num">Gole</th><th class="num">xG</th><th class="num">Asysty</th><th class="num">xA</th><th class="num">Duże szanse</th><th class="num">1v1 wygr. / razem</th><th class="num">Powietrze wygr. / razem</th><th class="num">Odbiory</th><th class="num">Straty</th><th class="num">Groźne straty</th><th class="num">Wejścia w pk</th><th class="num">Zagrania w pk</th><th class="num">Kontakty w pk</th><th class="num">Dośr. celne / razem</th><th class="num">Wywalczone SFG</th></tr></thead><tbody>'+prow+'</tbody></table></div><p class="note">Minuty liczą się ze składu i zmian. Bez wpisanego składu wynoszą 0.</p></div>';
+ +'<div class="card"><h2>Zawodnicy Pilicy</h2><div class="scroll"><table><thead><tr><th>Zawodnik</th><th class="num">Min</th><th class="num">Strzały</th><th class="num">Gole</th><th class="num">xG</th><th class="num">Asysty</th><th class="num">xA</th><th class="num">Duże szanse</th><th class="num">1v1 wygr. / razem</th><th class="num">Powietrze wygr. / razem</th><th class="num">Odbiory</th><th class="num">Straty</th><th class="num">Groźne straty</th><th class="num">Wejścia w pk</th><th class="num">Zagrania w pk</th><th class="num">Kontakty w pk</th><th class="num">Dośr. celne / razem</th><th class="num">Wywalczone SFG</th><th class="num">Wykonane SFG</th></tr></thead><tbody>'+prow+'</tbody></table></div><p class="note">Minuty liczą się ze składu i zmian. Bez wpisanego składu wynoszą 0.</p></div>';
 }
 
 /* ---------- widok: skład ---------- */
@@ -812,7 +824,7 @@ document.addEventListener('click',function(ev){
   case 'follow':follow(v);return;
   case 'endseq':UI.lastShot=null;break;
   case 'edit':editForm(b.dataset.id);return;
-  case 'set':UI.form.f[b.dataset.k]=v;normalize(UI.form);UI.err='';if(b.dataset.k==='player'&&(UI.form.type==='odb'||UI.form.type==='str')&&!UI.form.editId){saveForm();return;}break;
+  case 'set':UI.form.f[b.dataset.k]=v;if(b.dataset.k==='player'){UI.form.f._execSet=1;}normalize(UI.form);UI.err='';if(b.dataset.k==='player'&&(UI.form.type==='odb'||UI.form.type==='str')&&!UI.form.editId){saveForm();return;}break;
   case 'touch':UI.form.f[b.dataset.k].push(v);UI.form.f._auto=null;break;
   case 'untouch':UI.form.f[b.dataset.k].pop();UI.form.f._auto=null;break;
   case 'cleartouch':UI.form.f[b.dataset.k]=[];UI.form.f._auto=null;break;
