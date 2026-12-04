@@ -162,8 +162,11 @@ code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:14px;overf
 <script>
 {
 /* ---------- stałe ---------- */
-const PH=[['bud','Atak pozycyjny'],['pa','Przejście do ataku'],['obr','Obrona'],['po','Przejście do obrony'],['sfg','Stałe fragmenty gry']];
-const PHN=Object.fromEntries(PH);
+const PH=[['bob','Budowanie od bramki','#c2457a'],['bsr','Budowanie średnie','#2b6cb0'],['bwy','Budowanie wysokie/Finalizacja','#c99a06'],['pob','Przejście do obrony','#d9822b'],['ow','Obrona wysoka','#2f8a57'],['on','Obrona niska','#6b7a72'],['pa','Przejście do ataku','#7b4bb7'],['sfa','SFG Atak','#c0392b'],['sfo','SFG Obrona','#4a5568']];
+const PHN=Object.fromEntries(PH.map(p=>[p[0],p[1]])),PHC=Object.fromEntries(PH.map(p=>[p[0],p[2]]));
+const OLDPH={bud:'bsr',obr:'ow',po:'pob',sfg:'sfa'};
+const fazaOk=f=>PHN[f]?f:(OLDPH[f]||PH[0][0]);
+const SEED_K=[['k01','bob','Rozpoczyna stoper do bramkarza'],['k02','bob','Harry Kane'],['k03','bob','Bramkarz gra do 6 dopiero gdy atakuje go przeciwnik'],['k04','bsr','Trójkąt na boku'],['k05','bsr','Przeładowanie do zmiany strony'],['k06','bsr','Struktura 3-1-6'],['k07','bsr','Struktura 3-2-5'],['k08','bsr','Włoska sztuczka'],['k09','bwy','Napastnik atakuje krótki słupek'],['k10','bwy','Strzał z Golden Zone'],['k11','on','Wybicia do bezpiecznej strefy'],['k12','sfa','Rozegranie długiego wrzutu z autu na krótko'],['k13','sfa','Arsenal – długie dośrodkowanie po ziemi'],['k14','sfa','Arsenal v BVB – Ødegaard po ziemi między bramkarza a obrońców']];
 const POS=[
  {id:'1',n:'Bramkarz',x:50,y:92},
  {id:'2',n:'Prawy obrońca',x:86,y:71},{id:'4',n:'Stoper prawy',x:63,y:78},{id:'5',n:'Stoper lewy',x:37,y:78},{id:'3',n:'Lewy obrońca',x:14,y:71},
@@ -194,9 +197,10 @@ const saveUi=()=>ls.set(LS.ui,ui);
 /* ---------- normalizacja danych z arkusza ---------- */
 function normB(r){let m=[];try{m=typeof r.media==='string'?(r.media?JSON.parse(r.media):[]):(r.media||[])}catch(e){m=[]}
  const poz=Array.isArray(r.pozycje)?r.pozycje:String(r.pozycje||'').split(/[,;\s]+/).filter(Boolean);
- return {id:String(r.id),faza:r.faza||'bud',koncept:String(r.koncept||''),rodzaj:r.rodzaj==='p'?'p':'o',tresc:String(r.tresc||''),opis:String(r.opis||''),pozycje:poz.filter(p=>POSN[p]),media:Array.isArray(m)?m:[],kolejnosc:Number(r.kolejnosc)||0}}
-function normC(r){return {id:String(r.id),faza:r.faza||'bud',nazwa:String(r.nazwa||''),kolejnosc:Number(r.kolejnosc)||0}}
+ return {id:String(r.id),faza:fazaOk(r.faza),koncept:String(r.koncept||''),rodzaj:r.rodzaj==='p'?'p':'o',tresc:String(r.tresc||''),opis:String(r.opis||''),pozycje:poz.filter(p=>POSN[p]),media:Array.isArray(m)?m:[],kolejnosc:Number(r.kolejnosc)||0}}
+function normC(r){return {id:String(r.id),faza:fazaOk(r.faza),nazwa:String(r.nazwa||''),kolejnosc:Number(r.kolejnosc)||0}}
 function setData(d){D={zachowania:(d.zachowania||[]).map(normB),koncepty:(d.koncepty||[]).map(normC)};ls.set(LS.data,D)}
+if(!cfg.api&&!D.zachowania.length&&!D.koncepty.length&&!ls.get('mg-seeded',false)){D.koncepty=SEED_K.map((k,i)=>({id:k[0],faza:k[1],nazwa:k[2],kolejnosc:i}));ls.set('mg-seeded',true)}
 setData(D);
 const rowB=b=>({id:b.id,faza:b.faza,koncept:b.koncept,rodzaj:b.rodzaj,tresc:b.tresc,opis:b.opis,pozycje:b.pozycje.join(','),media:JSON.stringify(b.media),kolejnosc:b.kolejnosc});
 const rowC=c=>({id:c.id,faza:c.faza,nazwa:c.nazwa,kolejnosc:c.kolejnosc});
@@ -306,7 +310,7 @@ function render(){
 function viewFazy(){
  const counts=f=>D.zachowania.filter(b=>b.faza===f&&matches(b)).length;
  let h='<div class="chips"><button class="chip" data-phase="all" aria-pressed="'+(ui.phase==='all')+'">Wszystkie</button>'
-  +PH.map(([k,n])=>'<button class="chip" data-phase="'+k+'" aria-pressed="'+(ui.phase===k)+'"><span class="dot" style="background:var(--'+k+')"></span>'+n+' <span class="cnt">'+counts(k)+'</span></button>').join('')+'</div>';
+  +PH.map(([k,n,c])=>'<button class="chip" data-phase="'+k+'" aria-pressed="'+(ui.phase===k)+'"><span class="dot" style="background:'+PHC[k]+'"></span>'+n+' <span class="cnt">'+counts(k)+'</span></button>').join('')+'</div>';
  PH.filter(([k])=>ui.phase==='all'||ui.phase===k).forEach(([k,n])=>{
   const bs=D.zachowania.filter(b=>b.faza===k);
   const cons=conceptsOf(k);
@@ -320,7 +324,7 @@ function viewFazy(){
   cons.forEach(c=>inner+=block(c,bs.filter(b=>b.koncept===c.id)));
   const orphans=bs.filter(b=>!cons.some(c=>c.id===b.koncept));
   if(orphans.length)inner+=block(null,orphans);
-  h+='<section class="phase"><div class="ph-h"><span class="dot" style="background:var(--'+k+')"></span><h2>'+n+'</h2><span class="cnt">'+bs.length+' zachowań</span></div>'
+  h+='<section class="phase"><div class="ph-h"><span class="dot" style="background:'+PHC[k]+'"></span><h2>'+n+'</h2><span class="cnt">'+bs.length+' zachowań</span></div>'
    +inner+'<button class="add-c" data-newc="'+k+'">+ Nowy koncept w fazie „'+n+'”</button></section>';
  });
  return h;
@@ -335,7 +339,7 @@ function viewPoz(){
  let any=false;
  PH.forEach(([k,n])=>{const list=mine.filter(b=>b.faza===k).sort((a,b)=>conName(a.koncept).localeCompare(conName(b.koncept),'pl')||byOrd(a,b));
   if(!list.length)return;any=true;curList.push(...list);
-  h+='<section class="phase"><div class="ph-h"><span class="dot" style="background:var(--'+k+')"></span><h2>'+n+'</h2><span class="cnt">'+list.length+'</span></div><div class="grid">'+list.map(b=>card(b,true)).join('')+'</div></section>';
+  h+='<section class="phase"><div class="ph-h"><span class="dot" style="background:'+PHC[k]+'"></span><h2>'+n+'</h2><span class="cnt">'+list.length+'</span></div><div class="grid">'+list.map(b=>card(b,true)).join('')+'</div></section>';
  });
  if(!any)h+='<div class="concept"><p class="empty">Nie ma jeszcze zachowań z zaznaczoną pozycją '+p+' ('+esc(POSN[p])+'). Przy dodawaniu zachowania kliknij tę pozycję na boisku, a pojawi się tutaj automatycznie.</p><button class="pri" data-newpos="'+p+'">+ Zachowanie dla tej pozycji</button></div>';
  return h+'</div></div>';
@@ -347,7 +351,7 @@ function openDet(id,mi){
  const b=D.zachowania.find(x=>x.id===id);if(!b)return;detId=id;detM=mi||0;
  const m=b.media[detM];
  const idx=curList.findIndex(x=>x.id===id);
- let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:var(--'+b.faza+')"></span>'+esc(PHN[b.faza])+(b.koncept?' · '+esc(conName(b.koncept)):'')+'</div></div>'
+ let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[b.faza]+'"></span>'+esc(PHN[b.faza])+(b.koncept?' · '+esc(conName(b.koncept)):'')+'</div></div>'
   +(idx>0?'<button class="x" data-nav="-1" aria-label="Poprzednie">‹</button>':'')+(idx>-1&&idx<curList.length-1?'<button class="x" data-nav="1" aria-label="Następne">›</button>':'')
   +'<button class="x" data-close aria-label="Zamknij">×</button></div>';
  if(b.media.length){h+='<div class="player">'+playerHtml(m)+'</div>';
@@ -449,9 +453,9 @@ async function connect(){const api=$('#s_api').value.trim(),key=$('#s_key').valu
  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(api)){msg.textContent='To nie wygląda na adres skryptu Google (…/exec).';return}
  msg.textContent='Łączenie…';
  try{const r=await fetch(api+(api.includes('?')?'&':'?')+'key='+encodeURIComponent(key));const j=await r.json();if(!j.ok)throw new Error(j.error==='klucz'?'Zły klucz':j.error);
-  const localHas=D.zachowania.length||D.koncepty.length,remoteHas=(j.data.zachowania||[]).length||(j.data.koncepty||[]).length;
+  const localHas=D.zachowania.length||D.koncepty.length;
   cfg={api,key};ls.set(LS.cfg,cfg);
-  if(localHas&&!remoteHas&&confirm('Arkusz jest pusty. Wysłać do niego to, co masz zapisane w tej przeglądarce?')){pushAll()}
+  if(localHas){pushAll()}
   else{setData(j.data);Q=[];ls.set(LS.queue,Q)}
   render();stLabel();openS();$('#s_msg').textContent='Połączono ✓';
  }catch(e){msg.textContent='Nie udało się: '+(e.message||'błąd połączenia')}}
@@ -466,7 +470,7 @@ document.addEventListener('click',e=>{
  else if(d.act==='settings')openS();
  else if(d.open)openDet(d.open);
  else if(d.newb){const [f,c]=d.newb.split('|');openEd({id:uid(),faza:f,koncept:c,rodzaj:'o',tresc:'',opis:'',pozycje:[],media:[],kolejnosc:0},true)}
- else if(d.newpos)openEd({id:uid(),faza:'bud',koncept:'',rodzaj:'o',tresc:'',opis:'',pozycje:[d.newpos],media:[],kolejnosc:0},true);
+ else if(d.newpos)openEd({id:uid(),faza:PH[0][0],koncept:'',rodzaj:'o',tresc:'',opis:'',pozycje:[d.newpos],media:[],kolejnosc:0},true);
  else if(d.newc)openC({id:'',faza:d.newc,nazwa:''});
  else if(d.editc){const c=D.koncepty.find(x=>x.id===d.editc);if(c)openC(Object.assign({},c))}
  else if(d.pos!==undefined&&t.closest('#main')){ui.pos=d.pos;saveUi();render()}
@@ -512,7 +516,7 @@ document.addEventListener('change',e=>{
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 $('#ed').addEventListener('submit',e=>{e.preventDefault();saveEd()});
 $('#cf').addEventListener('submit',e=>{e.preventDefault();saveC()});
-$('#btnNew').onclick=()=>openEd({id:uid(),faza:ui.view==='fazy'&&ui.phase!=='all'?ui.phase:'bud',koncept:'',rodzaj:'o',tresc:'',opis:'',pozycje:ui.view==='pozycje'?[ui.pos]:[],media:[],kolejnosc:0},true);
+$('#btnNew').onclick=()=>openEd({id:uid(),faza:ui.view==='fazy'&&ui.phase!=='all'?ui.phase:PH[0][0],koncept:'',rodzaj:'o',tresc:'',opis:'',pozycje:ui.view==='pozycje'?[ui.pos]:[],media:[],kolejnosc:0},true);
 $('#btnSet').onclick=openS;
 
 render();pull();
