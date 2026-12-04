@@ -369,7 +369,7 @@ function openDet(id,mi){
  let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[b.faza]+'"></span>'+esc(PHN[b.faza])+(b.koncept?' · '+esc(conName(b.koncept)):'')+'</div></div>'
   +(idx>0?'<button class="x" data-nav="-1" aria-label="Poprzednie">‹</button>':'')+(idx>-1&&idx<curList.length-1?'<button class="x" data-nav="1" aria-label="Następne">›</button>':'')
   +'<button class="x" data-close aria-label="Zamknij">×</button></div>';
- if(b.media.length){h+='<div class="player">'+playerHtml(m)+'</div>';
+ if(b.media.length){h+='<div class="player">'+playerHtml(m)+'</div>'+(m&&m.typ==='drive'?'<p class="hint">Świeżo wgrany film Dysk przetwarza kilka minut. Nie odtwarza się? <a href="https://drive.google.com/file/d/'+m.fid+'/view" target="_blank" rel="noopener">Otwórz na Dysku ↗</a></p>':'');
   if(m&&(m.opis||m.start!==''&&m.start!=null))h+='<p class="hint">'+esc(m.opis||'')+(m.start!==''&&m.start!=null?' · fragment '+fmt(m.start)+(m.end?'–'+fmt(m.end):''):'')+'</p>';
   if(b.media.length>1)h+='<div class="mtabs">'+b.media.map((x,i)=>{const t=thumbOf(x);return '<button class="mtab" data-mi="'+i+'" aria-pressed="'+(i===detM)+'"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[x.typ])+'</div><span>'+esc(x.opis||TYPL[x.typ])+'</span></button>'}).join('')+'</div>';
  }
@@ -457,7 +457,7 @@ function saveC(){syncC();const d=cDraft,n=d.nazwa.trim();if(!n){toast('Wpisz naz
 function openCDet(id,mi){const c=D.koncepty.find(x=>x.id===id);if(!c)return;detId=null;const i=mi||0,m=c.media[i];
  const n=D.zachowania.filter(b=>b.koncept===c.id).length;
  let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[c.faza]+'"></span>'+esc(PHN[c.faza])+' · koncept</div></div><button class="x" data-close aria-label="Zamknij">×</button></div>';
- if(c.media.length){h+='<div class="player">'+playerHtml(m)+'</div>';
+ if(c.media.length){h+='<div class="player">'+playerHtml(m)+'</div>'+(m&&m.typ==='drive'?'<p class="hint">Świeżo wgrany film Dysk przetwarza kilka minut. Nie odtwarza się? <a href="https://drive.google.com/file/d/'+m.fid+'/view" target="_blank" rel="noopener">Otwórz na Dysku ↗</a></p>':'');
   if(m&&(m.opis||m.start!==''&&m.start!=null))h+='<p class="hint">'+esc(m.opis||'')+(m.start!==''&&m.start!=null?' · fragment '+fmt(m.start)+(m.end?'–'+fmt(m.end):''):'')+'</p>';
   if(c.media.length>1)h+='<div class="mtabs">'+c.media.map((x,j)=>{const t=thumbOf(x);return '<button class="mtab" data-cmi="'+esc(c.id)+'|'+j+'" aria-pressed="'+(j===i)+'"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[x.typ])+'</div><span>'+esc(x.opis||TYPL[x.typ])+'</span></button>'}).join('')+'</div>'}
  h+='<div><span class="badge '+c.rodzaj+'">'+(c.rodzaj==='o'?'Oczekiwane':'Pomysł do sprawdzenia')+'</span><p class="det-txt" style="margin-top:8px">'+esc(c.nazwa)+'</p>'+(c.opis?'<p class="opis">'+esc(c.opis)+'</p>':'')+'<p class="hint">'+n+' zachowań w tym koncepcie</p></div>'
