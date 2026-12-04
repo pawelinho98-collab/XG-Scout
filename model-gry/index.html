@@ -487,10 +487,20 @@ async function connect(){const api=$('#s_api').value.trim(),key=$('#s_key').valu
  if(!/^https:\/\/script\.google(usercontent)?\.com\//.test(api)){msg.textContent='To nie wygląda na adres skryptu Google (…/exec).';return}
  msg.textContent='Łączenie…';
  try{const r=await fetch(api+(api.includes('?')?'&':'?')+'key='+encodeURIComponent(key));const j=await r.json();if(!j.ok)throw new Error(j.error==='klucz'?'Zły klucz':j.error);
-  const localHas=D.zachowania.length||D.koncepty.length;
   cfg={api,key};ls.set(LS.cfg,cfg);
-  if(localHas){pushAll()}
-  else{setData(j.data);Q=[];ls.set(LS.queue,Q)}
+  const remote={zachowania:(j.data.zachowania||[]).map(normB),koncepty:(j.data.koncepty||[]).map(normC)};
+  const remoteHas=remote.zachowania.length||remote.koncepty.length;
+  if(!remoteHas){pushAll()}
+  else{
+   const seed=new Set(SEED_K.map(k=>k[0])),rc=new Set(remote.koncepty.map(c=>c.id)),rb=new Set(remote.zachowania.map(b=>b.id));
+   const lc=D.koncepty.filter(c=>!rc.has(c.id)&&!seed.has(c.id)),lb=D.zachowania.filter(b=>!rb.has(b.id));
+   setData(remote);Q=[];
+   if((lc.length||lb.length)&&confirm('Na tym urządzeniu są wpisy, których nie ma w arkuszu ('+(lc.length+lb.length)+'). Dodać je do arkusza? Nic z arkusza nie zostanie nadpisane.')){
+    D.koncepty.push(...lc);D.zachowania.push(...lb);ls.set(LS.data,D);
+    Q=[...lc.map(c=>({op:'upsert',table:'koncepty',row:rowC(c)})),...lb.map(b=>({op:'upsert',table:'zachowania',row:rowB(b)}))];
+   }
+   ls.set(LS.queue,Q);if(Q.length)flush();
+  }
   render();stLabel();openS();$('#s_msg').textContent='Połączono ✓';
  }catch(e){msg.textContent='Nie udało się: '+(e.message||'błąd połączenia')}}
 function pushAll(){Q=[...D.koncepty.map(c=>({op:'upsert',table:'koncepty',row:rowC(c)})),...D.zachowania.map(b=>({op:'upsert',table:'zachowania',row:rowB(b)}))];ls.set(LS.queue,Q);flush()}
