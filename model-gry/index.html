@@ -54,7 +54,16 @@ main{padding:14px max(4vw,14px) 60px;max-width:1500px;margin:0 auto}
 .ph-h .dot{width:14px;height:14px}
 .concept{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px}
 .c-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
-.c-h h3{font-size:21px;flex:1 1 auto}
+.c-h h3{font-size:21px}
+.c-title{flex:1 1 200px;text-align:left;background:none;border:0;padding:0;display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+button.c-title{cursor:pointer}button.c-title:hover h3{text-decoration:underline}
+.c-op{flex-basis:100%;font-size:14px;color:var(--mut);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.c-thumb{position:relative;width:128px;aspect-ratio:16/9;border-radius:9px;border:0;padding:0;background:#0e2a1b center/cover;color:#fff;font-size:12px;display:grid;place-items:center;flex:none}
+.c-thumb .play{width:34px;height:34px;border-radius:50%;background:rgba(0,0,0,.55);display:grid;place-items:center}
+.c-thumb .play::after{content:"";border-left:11px solid #fff;border-top:7px solid transparent;border-bottom:7px solid transparent;margin-left:3px}
+.c-thumb .n{position:absolute;right:4px;bottom:4px;background:rgba(0,0,0,.6);border-radius:5px;padding:0 6px;font-weight:600}
+.concept.o{border:2px solid color-mix(in srgb,var(--ob) 55%,var(--line))}
+.concept.p{border:2px dashed var(--pb);background:color-mix(in srgb,var(--p) 45%,var(--card))}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px;align-items:start}
 .card{position:relative;text-align:left;border-radius:12px;padding:0;overflow:hidden;display:flex;flex-direction:column;background:var(--card);transition:transform .12s}
 .card.o{border:2px solid var(--ob);background:var(--o)}
@@ -198,12 +207,13 @@ const saveUi=()=>ls.set(LS.ui,ui);
 function normB(r){let m=[];try{m=typeof r.media==='string'?(r.media?JSON.parse(r.media):[]):(r.media||[])}catch(e){m=[]}
  const poz=Array.isArray(r.pozycje)?r.pozycje:String(r.pozycje||'').split(/[,;\s]+/).filter(Boolean);
  return {id:String(r.id),faza:fazaOk(r.faza),koncept:String(r.koncept||''),rodzaj:r.rodzaj==='p'?'p':'o',tresc:String(r.tresc||''),opis:String(r.opis||''),pozycje:poz.filter(p=>POSN[p]),media:Array.isArray(m)?m:[],kolejnosc:Number(r.kolejnosc)||0}}
-function normC(r){return {id:String(r.id),faza:fazaOk(r.faza),nazwa:String(r.nazwa||''),kolejnosc:Number(r.kolejnosc)||0}}
+function parseMedia(v){try{const m=typeof v==='string'?(v?JSON.parse(v):[]):(v||[]);return Array.isArray(m)?m:[]}catch(e){return []}}
+function normC(r){return {id:String(r.id),faza:fazaOk(r.faza),nazwa:String(r.nazwa||''),kolejnosc:Number(r.kolejnosc)||0,rodzaj:r.rodzaj==='p'?'p':'o',opis:String(r.opis||''),media:parseMedia(r.media)}}
 function setData(d){D={zachowania:(d.zachowania||[]).map(normB),koncepty:(d.koncepty||[]).map(normC)};ls.set(LS.data,D)}
-if(!cfg.api&&!D.zachowania.length&&!D.koncepty.length&&!ls.get('mg-seeded',false)){D.koncepty=SEED_K.map((k,i)=>({id:k[0],faza:k[1],nazwa:k[2],kolejnosc:i}));ls.set('mg-seeded',true)}
+if(!cfg.api&&!D.zachowania.length&&!D.koncepty.length&&!ls.get('mg-seeded',false)){D.koncepty=SEED_K.map((k,i)=>({id:k[0],faza:k[1],nazwa:k[2],kolejnosc:i,rodzaj:'o',opis:'',media:[]}));ls.set('mg-seeded',true)}
 setData(D);
 const rowB=b=>({id:b.id,faza:b.faza,koncept:b.koncept,rodzaj:b.rodzaj,tresc:b.tresc,opis:b.opis,pozycje:b.pozycje.join(','),media:JSON.stringify(b.media),kolejnosc:b.kolejnosc});
-const rowC=c=>({id:c.id,faza:c.faza,nazwa:c.nazwa,kolejnosc:c.kolejnosc});
+const rowC=c=>({id:c.id,faza:c.faza,nazwa:c.nazwa,kolejnosc:c.kolejnosc,rodzaj:c.rodzaj||'o',opis:c.opis||'',media:JSON.stringify(c.media||[])});
 
 /* ---------- synchronizacja ---------- */
 function status(t,err){const s=$('#sync');s.textContent=t;s.classList.toggle('err',!!err)}
@@ -315,9 +325,14 @@ function viewFazy(){
   const bs=D.zachowania.filter(b=>b.faza===k);
   const cons=conceptsOf(k);
   let inner='';
-  const block=(c,list)=>{const vis=list.filter(matches).sort(byOrd);curList.push(...vis);
-   if(q&&!vis.length)return '';
-   return '<section class="concept"><div class="c-h"><h3>'+esc(c?c.nazwa:'Bez konceptu')+'</h3><span class="cnt">'+vis.length+'</span>'
+  const block=(c,list)=>{const vis=list.filter(matches).sort(byOrd);
+   if(!vis.length&&c&&(!ui[c.rodzaj]||(q&&!(c.nazwa+' '+c.opis).toLowerCase().includes(q))))return '';
+   if(!vis.length&&!c)return '';
+   curList.push(...vis);
+   const m=c&&c.media[0],th=thumbOf(m);
+   return '<section class="concept'+(c?' '+c.rodzaj:'')+'"><div class="c-h">'
+    +(m?'<button class="c-thumb" data-openc="'+esc(c.id)+'" aria-label="Pokaż materiały"'+bgStyle(th)+'>'+(isVid(m)?'<span class="play"></span>':(th?'':TYPL[m.typ]))+(c.media.length>1?'<span class="n">'+c.media.length+'</span>':'')+'</button>':'')
+    +'<'+(c?'button class="c-title" data-openc="'+esc(c.id)+'"':'div class="c-title"')+'><h3>'+esc(c?c.nazwa:'Bez konceptu')+'</h3>'+(c&&c.rodzaj==='p'?'<span class="badge p">Pomysł</span>':'')+(c&&c.opis?'<span class="c-op">'+esc(c.opis)+'</span>':'')+'</'+(c?'button':'div')+'><span class="cnt">'+vis.length+'</span>'
     +(c?'<button class="ghost sm" data-editc="'+esc(c.id)+'" aria-label="Edytuj koncept">Edytuj</button>':'')
     +'<button class="pri sm" data-newb="'+k+'|'+esc(c?c.id:'')+'">+ Zachowanie</button></div>'
     +(vis.length?'<div class="grid">'+vis.map(b=>card(b,false)).join('')+'</div>':'<div class="empty">Brak zachowań – dodaj pierwsze.</div>')+'</section>'};
@@ -374,6 +389,13 @@ function moveB(dir){const b=D.zachowania.find(x=>x.id===detId);if(!b)return;
 function openEd(b,isNew){
  edDraft=JSON.parse(JSON.stringify(b));edDraft._new=isNew;$('#ovDet').hidden=true;renderEd();$('#ovEd').hidden=false;setTimeout(()=>{const t=$('#e_t');if(t&&isNew)t.focus()},40);
 }
+function mediaEd(list){return '<div class="f"><b style="font-size:14px">Wideo i grafiki</b><div class="media-list">'+list.map((m,i)=>{const t=thumbOf(m),tm=m.typ==='youtube'||m.typ==='video'||m.typ==='veo';
+   return '<div class="mrow"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[m.typ])+'</div><div><input data-mo="'+i+'" value="'+esc(m.opis||'')+'" placeholder="Podpis, np. mecz z LKS, 23. min">'+(tm?'<div class="times">od <input data-ms="'+i+'" value="'+fmt(m.start)+'" placeholder="0:00" inputmode="numeric"> do <input data-me="'+i+'" value="'+fmt(m.end)+'" placeholder="koniec" inputmode="numeric"></div>':'<div class="times">'+TYPL[m.typ]+'</div>')+'</div><div style="display:grid;gap:4px">'+(i?'<button type="button" class="ghost sm" data-mup="'+i+'" aria-label="Wyżej">↑</button>':'')+'<button type="button" class="ghost sm danger" data-mdel="'+i+'" aria-label="Usuń">×</button></div></div>'}).join('')
+ +'</div><div class="addm"><input class="m-url" placeholder="Wklej link: YouTube, Veo, Dysk Google, plik .mp4 lub zdjęcie"><button type="button" class="ghost" data-addurl>Dodaj link</button><button type="button" class="ghost" data-upload>Wgraj plik</button></div>'
+ +'<p class="hint m-uph">YouTube: możesz ustawić sekundę startu i końca fragmentu. Wgrany plik trafia na Twój Dysk do folderu „Model gry – materiały” (do 30 MB, świeży film Dysk przetwarza kilka minut).</p></div>'}
+function syncMedia(form,d){if(!form||!d)return;form.querySelectorAll('[data-mo]').forEach(i=>d.media[+i.dataset.mo].opis=i.value);
+ form.querySelectorAll('[data-ms]').forEach(i=>d.media[+i.dataset.ms].start=toSec(i.value));
+ form.querySelectorAll('[data-me]').forEach(i=>d.media[+i.dataset.me].end=toSec(i.value))}
 function renderEd(){const b=edDraft;
  const cons=conceptsOf(b.faza);
  $('#ed').innerHTML='<div class="dlg-h"><h2>'+(b._new?'Nowe zachowanie':'Edytuj zachowanie')+'</h2><button type="button" class="x" data-edclose aria-label="Zamknij">×</button></div>'
@@ -384,16 +406,11 @@ function renderEd(){const b=edDraft;
  +'<label class="f" id="e_nc_w" hidden>Nazwa nowego konceptu<input id="e_nc" placeholder="np. Pressing wysoki"></label>'
  +'<div class="f"><b style="font-size:14px">Pozycje, których dotyczy</b><div class="picker"><div>'+pitchSvg(b.pozycje,{big:true})+'</div><div><div class="grp"><button type="button" data-grp="team">Cała drużyna</button>'+GROUPS.map(([n,ids])=>'<button type="button" data-grp="'+ids.join(',')+'">'+n+'</button>').join('')+'</div><p class="selnames">'+(b.pozycje.length?'Wybrane: '+esc(b.pozycje.map(p=>p+' '+POSN[p]).join(', ')):'Brak zaznaczenia = zasada całej drużyny')+'</p><p class="hint">Kliknij zawodników na boisku. Zachowanie pojawi się automatycznie w widoku każdej zaznaczonej pozycji.</p></div></div></div>'
  +'<label class="f">Opis, szczegóły, słowa kluczowe dla zawodników<textarea id="e_o" rows="3">'+esc(b.opis)+'</textarea></label>'
- +'<div class="f"><b style="font-size:14px">Wideo i grafiki</b><div class="media-list">'+b.media.map((m,i)=>{const t=thumbOf(m),tm=m.typ==='youtube'||m.typ==='video'||m.typ==='veo';
-   return '<div class="mrow"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[m.typ])+'</div><div><input data-mo="'+i+'" value="'+esc(m.opis||'')+'" placeholder="Podpis, np. mecz z LKS, 23. min">'+(tm?'<div class="times">od <input data-ms="'+i+'" value="'+fmt(m.start)+'" placeholder="0:00" inputmode="numeric"> do <input data-me="'+i+'" value="'+fmt(m.end)+'" placeholder="koniec" inputmode="numeric"></div>':'<div class="times">'+TYPL[m.typ]+'</div>')+'</div><div style="display:grid;gap:4px">'+(i?'<button type="button" class="ghost sm" data-mup="'+i+'" aria-label="Wyżej">↑</button>':'')+'<button type="button" class="ghost sm danger" data-mdel="'+i+'" aria-label="Usuń">×</button></div></div>'}).join('')
- +'</div><div class="addm"><input id="e_url" placeholder="Wklej link: YouTube, Veo, Dysk Google, plik .mp4 lub zdjęcie"><button type="button" class="ghost" data-addurl>Dodaj link</button><button type="button" class="ghost" data-upload>Wgraj plik</button></div>'
- +'<p class="hint" id="e_uph">YouTube: możesz ustawić sekundę startu i końca fragmentu. Wgrany plik trafia na Twój Dysk do folderu „Model gry – materiały” (do 30 MB, świeży film Dysk przetwarza kilka minut).</p></div>'
+ +mediaEd(b.media)
  +'<div class="acts">'+(b._new?'':'<button type="button" class="ghost danger" data-edel>Usuń</button>')+'<span class="sp"></span><button type="button" class="ghost" data-edclose>Anuluj</button><button class="pri">Zapisz</button></div>';
 }
 function syncDraft(){const b=edDraft;if(!b||!$('#e_t'))return;b.tresc=$('#e_t').value;b.opis=$('#e_o').value;b.faza=$('#e_f').value;const c=$('#e_c').value;b.koncept=c;b._nc=$('#e_nc').value;
- document.querySelectorAll('[data-mo]').forEach(i=>b.media[+i.dataset.mo].opis=i.value);
- document.querySelectorAll('[data-ms]').forEach(i=>b.media[+i.dataset.ms].start=toSec(i.value));
- document.querySelectorAll('[data-me]').forEach(i=>b.media[+i.dataset.me].end=toSec(i.value));}
+ syncMedia($('#ed'),b);}
 function rerenderEd(){const nc=edDraft.koncept==='__new',ncv=edDraft._nc||'';renderEd();if(nc){$('#e_c').value='__new';$('#e_nc_w').hidden=false;$('#e_nc').value=ncv}}
 function saveEd(){syncDraft();const b=edDraft;b.tresc=b.tresc.trim();if(!b.tresc){toast('Wpisz treść zachowania');$('#e_t').focus();return}
  const ops=[];
@@ -406,30 +423,46 @@ function saveEd(){syncDraft();const b=edDraft;b.tresc=b.tresc.trim();if(!b.tresc
  ops.push({op:'upsert',table:'zachowania',row:rowB(clean)});
  queue(ops);$('#ovEd').hidden=true;edDraft=null;render();openDet(clean.id);toast('Zapisano');
 }
+let upForm='ed';
 async function uploadFile(f){
  if(!cfg.api){toast('Wgrywanie plików działa po podłączeniu arkusza (Ustawienia)');return}
  if(f.size>MAXUP){toast('Plik ma ponad 30 MB – przytnij klip albo wrzuć go na YouTube i wklej link');return}
- const hint=$('#e_uph');hint.textContent='Wgrywanie „'+f.name+'”…';
+ const form=$('#'+upForm),hint=form.querySelector('.m-uph');hint.textContent='Wgrywanie „'+f.name+'”…';
  try{const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
   const j=await api({action:'upload',name:f.name,mime:f.type,data});
-  syncDraft();edDraft.media.push({typ:'drive',fid:j.file.id,mime:j.file.mime,url:'https://drive.google.com/file/d/'+j.file.id+'/view',opis:f.name.replace(/\.[^.]+$/,''),start:'',end:''});
-  rerenderEd();toast('Wgrano plik');
+  const C=ctx(form);C.sync();C.d.media.push({typ:'drive',fid:j.file.id,mime:j.file.mime,url:'https://drive.google.com/file/d/'+j.file.id+'/view',opis:f.name.replace(/\.[^.]+$/,''),start:'',end:''});
+  C.re();toast('Wgrano plik');
  }catch(e){hint.textContent='Nie udało się wgrać: '+e.message}
 }
 
 /* ---------- koncepty ---------- */
 let cDraft=null;
-function openC(c){cDraft=c;$('#cf').innerHTML='<div class="dlg-h"><h2>'+(c.id?'Edytuj koncept':'Nowy koncept')+'</h2><button type="button" class="x" data-cclose aria-label="Zamknij">×</button></div>'
+function ctx(form){return form&&form.id==='cf'?{d:cDraft,sync:syncC,re:renderC}:{d:edDraft,sync:syncDraft,re:rerenderEd}}
+function openC(c){cDraft=JSON.parse(JSON.stringify(Object.assign({rodzaj:'o',opis:'',media:[]},c)));$('#ovDet').hidden=true;renderC();$('#ovC').hidden=false;if(!c.id)setTimeout(()=>$('#c_n').focus(),40)}
+function renderC(){const c=cDraft;$('#cf').innerHTML='<div class="dlg-h"><h2>'+(c.id?'Edytuj koncept':'Nowy koncept')+'</h2><button type="button" class="x" data-cclose aria-label="Zamknij">×</button></div>'
  +'<label class="f">Nazwa<input id="c_n" value="'+esc(c.nazwa)+'" placeholder="np. Trigger: podanie do tyłu" required></label>'
+ +'<div class="seg"><button type="button" class="o" data-rodz="o" aria-pressed="'+(c.rodzaj==='o')+'">Oczekiwane</button><button type="button" class="p" data-rodz="p" aria-pressed="'+(c.rodzaj==='p')+'">Pomysł</button></div>'
  +'<label class="f">Faza<select id="c_f">'+PH.map(([k,n])=>'<option value="'+k+'"'+(k===c.faza?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+ +'<label class="f">Opis konceptu<textarea id="c_o" rows="3" placeholder="Na czym polega, kiedy go używamy, kluczowe hasła">'+esc(c.opis)+'</textarea></label>'
+ +mediaEd(c.media)
  +(c.id?'<div class="acts"><button type="button" class="ghost" data-cmove="-1">↑ Wyżej</button><button type="button" class="ghost" data-cmove="1">↓ Niżej</button></div>':'')
- +'<div class="acts">'+(c.id?'<button type="button" class="ghost danger" data-cdel>Usuń koncept</button>':'')+'<span class="sp"></span><button type="button" class="ghost" data-cclose>Anuluj</button><button class="pri">Zapisz</button></div>';
- $('#ovC').hidden=false;setTimeout(()=>$('#c_n').focus(),40)}
-function saveC(){const n=$('#c_n').value.trim();if(!n)return;const f=$('#c_f').value;const ops=[];
- let c=D.koncepty.find(x=>x.id===cDraft.id);
+ +'<div class="acts">'+(c.id?'<button type="button" class="ghost danger" data-cdel>Usuń koncept</button>':'')+'<span class="sp"></span><button type="button" class="ghost" data-cclose>Anuluj</button><button class="pri">Zapisz</button></div>'}
+function syncC(){const c=cDraft;if(!c||!$('#c_n'))return;c.nazwa=$('#c_n').value;c.faza=$('#c_f').value;c.opis=$('#c_o').value;syncMedia($('#cf'),c)}
+function saveC(){syncC();const d=cDraft,n=d.nazwa.trim();if(!n){toast('Wpisz nazwę konceptu');return}const f=d.faza;const ops=[];
+ let c=D.koncepty.find(x=>x.id===d.id);
  if(!c){c={id:uid(),faza:f,nazwa:n,kolejnosc:conceptsOf(f).length};D.koncepty.push(c)}
  else{const moved=c.faza!==f;c.nazwa=n;c.faza=f;if(moved){c.kolejnosc=conceptsOf(f).length;D.zachowania.filter(b=>b.koncept===c.id).forEach(b=>{b.faza=f;ops.push({op:'upsert',table:'zachowania',row:rowB(b)})})}}
- ops.unshift({op:'upsert',table:'koncepty',row:rowC(c)});queue(ops);$('#ovC').hidden=true;render();}
+ c.nazwa=n;c.rodzaj=d.rodzaj;c.opis=d.opis;c.media=d.media;
+ ops.unshift({op:'upsert',table:'koncepty',row:rowC(c)});queue(ops);$('#ovC').hidden=true;render();toast('Zapisano')}
+function openCDet(id,mi){const c=D.koncepty.find(x=>x.id===id);if(!c)return;detId=null;const i=mi||0,m=c.media[i];
+ const n=D.zachowania.filter(b=>b.koncept===c.id).length;
+ let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[c.faza]+'"></span>'+esc(PHN[c.faza])+' · koncept</div></div><button class="x" data-close aria-label="Zamknij">×</button></div>';
+ if(c.media.length){h+='<div class="player">'+playerHtml(m)+'</div>';
+  if(m&&(m.opis||m.start!==''&&m.start!=null))h+='<p class="hint">'+esc(m.opis||'')+(m.start!==''&&m.start!=null?' · fragment '+fmt(m.start)+(m.end?'–'+fmt(m.end):''):'')+'</p>';
+  if(c.media.length>1)h+='<div class="mtabs">'+c.media.map((x,j)=>{const t=thumbOf(x);return '<button class="mtab" data-cmi="'+esc(c.id)+'|'+j+'" aria-pressed="'+(j===i)+'"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[x.typ])+'</div><span>'+esc(x.opis||TYPL[x.typ])+'</span></button>'}).join('')+'</div>'}
+ h+='<div><span class="badge '+c.rodzaj+'">'+(c.rodzaj==='o'?'Oczekiwane':'Pomysł do sprawdzenia')+'</span><p class="det-txt" style="margin-top:8px">'+esc(c.nazwa)+'</p>'+(c.opis?'<p class="opis">'+esc(c.opis)+'</p>':'')+'<p class="hint">'+n+' zachowań w tym koncepcie</p></div>'
+  +'<div class="acts"><button class="pri" data-editc="'+esc(c.id)+'">Edytuj koncept</button><button class="ghost" data-newb="'+c.faza+'|'+esc(c.id)+'">+ Zachowanie</button><span class="sp"></span><button class="ghost" data-close>Zamknij</button></div>';
+ $('#det').innerHTML=h;$('#ovDet').hidden=false}
 function moveC(dir){const c=D.koncepty.find(x=>x.id===cDraft.id);if(!c)return;const sib=conceptsOf(c.faza);sib.forEach((x,i)=>x.kolejnosc=i);const i=sib.indexOf(c),j=i+dir;if(j<0||j>=sib.length)return;[sib[i].kolejnosc,sib[j].kolejnosc]=[sib[j].kolejnosc,sib[i].kolejnosc];queue(sib.map(x=>({op:'upsert',table:'koncepty',row:rowC(x)})));render();toast('Przesunięto')}
 function delC(){const c=D.koncepty.find(x=>x.id===cDraft.id);if(!c)return;const n=D.zachowania.filter(b=>b.koncept===c.id).length;
  if(!confirm(n?'Usunąć koncept „'+c.nazwa+'”? Jego '+n+' zachowań zostanie w grupie „Bez konceptu”.':'Usunąć koncept „'+c.nazwa+'”?'))return;
@@ -476,11 +509,13 @@ document.addEventListener('click',e=>{
  else if(d.pos!==undefined&&t.closest('#main')){ui.pos=d.pos;saveUi();render()}
  else if(d.pos!==undefined&&t.closest('#ed')){syncDraft();const p=edDraft.pozycje,i=p.indexOf(d.pos);i<0?p.push(d.pos):p.splice(i,1);rerenderEd()}
  else if(d.grp){syncDraft();if(d.grp==='team')edDraft.pozycje=[];else{const ids=d.grp.split(','),all=ids.every(x=>edDraft.pozycje.includes(x));edDraft.pozycje=all?edDraft.pozycje.filter(x=>!ids.includes(x)):[...new Set([...edDraft.pozycje,...ids])]}rerenderEd()}
- else if(d.rodz){syncDraft();edDraft.rodzaj=d.rodz;rerenderEd()}
- else if(d.addurl!==undefined){const m=parseUrl($('#e_url').value);if(!m){toast('Wklej pełny link zaczynający się od https://');return}syncDraft();m.opis='';if(m.start===undefined)m.start='';m.end='';edDraft.media.push(m);rerenderEd()}
- else if(d.upload!==undefined)$('#fileIn').click();
- else if(d.mdel){syncDraft();edDraft.media.splice(+d.mdel,1);rerenderEd()}
- else if(d.mup){syncDraft();const i=+d.mup,m=edDraft.media;[m[i-1],m[i]]=[m[i],m[i-1]];rerenderEd()}
+ else if(d.rodz){const C=ctx(t.closest('form'));C.sync();C.d.rodzaj=d.rodz;C.re()}
+ else if(d.addurl!==undefined){const form=t.closest('form'),C=ctx(form),m=parseUrl(form.querySelector('.m-url').value);if(!m){toast('Wklej pełny link zaczynający się od https://');return}C.sync();m.opis='';if(m.start===undefined)m.start='';m.end='';C.d.media.push(m);C.re()}
+ else if(d.upload!==undefined){upForm=t.closest('form').id;$('#fileIn').click()}
+ else if(d.mdel){const C=ctx(t.closest('form'));C.sync();C.d.media.splice(+d.mdel,1);C.re()}
+ else if(d.mup){const C=ctx(t.closest('form'));C.sync();const i=+d.mup,m=C.d.media;[m[i-1],m[i]]=[m[i],m[i-1]];C.re()}
+ else if(d.openc)openCDet(d.openc);
+ else if(d.cmi){const [id,i]=d.cmi.split('|');openCDet(id,+i)}
  else if(d.edclose!==undefined){$('#ovEd').hidden=true;edDraft=null}
  else if(d.edel!==undefined){if(!confirm('Usunąć to zachowanie?'))return;const id=edDraft.id;D.zachowania=D.zachowania.filter(x=>x.id!==id);queue([{op:'delete',table:'zachowania',id}]);$('#ovEd').hidden=true;edDraft=null;render();toast('Usunięto')}
  else if(d.edit){const b=D.zachowania.find(x=>x.id===d.edit);if(b)openEd(b,false)}

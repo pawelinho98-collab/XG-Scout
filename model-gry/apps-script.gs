@@ -16,7 +16,7 @@ const FOLDER = 'Model gry – materiały'; // folder na Dysku na wgrane klipy i 
 
 const TABELE = {
   zachowania: ['id', 'faza', 'koncept', 'rodzaj', 'tresc', 'opis', 'pozycje', 'media', 'kolejnosc', 'zmieniono'],
-  koncepty: ['id', 'faza', 'nazwa', 'kolejnosc']
+  koncepty: ['id', 'faza', 'nazwa', 'kolejnosc', 'rodzaj', 'opis', 'media']
 };
 const ARKUSZE = { zachowania: 'Zachowania', koncepty: 'Koncepty' };
 
