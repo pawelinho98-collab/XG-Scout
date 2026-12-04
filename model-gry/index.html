@@ -472,7 +472,8 @@ function delC(){const c=D.koncepty.find(x=>x.id===cDraft.id);if(!c)return;const 
 
 /* ---------- ustawienia ---------- */
 function openS(){
- const share=cfg.api?location.origin+location.pathname+'#api='+encodeURIComponent(cfg.api)+'&k='+encodeURIComponent(cfg.key):'';
+ const enc=s=>encodeURIComponent(s).replace(/[!'()*~.]/g,c=>'%'+c.charCodeAt(0).toString(16).toUpperCase());
+ const share=cfg.api?location.origin+location.pathname+'#api='+enc(cfg.api)+'&k='+enc(cfg.key)+'&v=1':'';
  $('#st').innerHTML='<div class="dlg-h"><h2>Ustawienia</h2><button class="x" data-sclose aria-label="Zamknij">×</button></div>'
  +'<p class="hint">Dane trzymane są w arkuszu Google „Model gry – baza aplikacji”. Podłączasz go raz: adres skryptu i klucz z instrukcji.</p>'
  +'<label class="f">Adres skryptu (URL aplikacji internetowej)<input id="s_api" value="'+esc(cfg.api)+'" placeholder="https://script.google.com/macros/s/…/exec"></label>'
