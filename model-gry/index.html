@@ -392,7 +392,7 @@ function openEd(b,isNew){
 function mediaEd(list){return '<div class="f"><b style="font-size:14px">Wideo i grafiki</b><div class="media-list">'+list.map((m,i)=>{const t=thumbOf(m),tm=m.typ==='youtube'||m.typ==='video'||m.typ==='veo';
    return '<div class="mrow"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[m.typ])+'</div><div><input data-mo="'+i+'" value="'+esc(m.opis||'')+'" placeholder="Podpis, np. mecz z LKS, 23. min">'+(tm?'<div class="times">od <input data-ms="'+i+'" value="'+fmt(m.start)+'" placeholder="0:00" inputmode="numeric"> do <input data-me="'+i+'" value="'+fmt(m.end)+'" placeholder="koniec" inputmode="numeric"></div>':'<div class="times">'+TYPL[m.typ]+'</div>')+'</div><div style="display:grid;gap:4px">'+(i?'<button type="button" class="ghost sm" data-mup="'+i+'" aria-label="Wyżej">↑</button>':'')+'<button type="button" class="ghost sm danger" data-mdel="'+i+'" aria-label="Usuń">×</button></div></div>'}).join('')
  +'</div><div class="addm"><input class="m-url" placeholder="Wklej link: YouTube, Veo, Dysk Google, plik .mp4 lub zdjęcie"><button type="button" class="ghost" data-addurl>Dodaj link</button><button type="button" class="ghost" data-upload>Wgraj plik</button></div>'
- +'<p class="hint m-uph">YouTube: możesz ustawić sekundę startu i końca fragmentu. Wgrany plik trafia na Twój Dysk do folderu „Model gry – materiały” (do 30 MB, świeży film Dysk przetwarza kilka minut).</p></div>'}
+ +'<p class="hint m-uph">YouTube: możesz ustawić sekundę startu i końca fragmentu. Wgrany plik trafia na Twój Dysk do folderu „Model gry – materiały” (do 500 MB, świeży film Dysk przetwarza kilka minut).</p></div>'}
 function syncMedia(form,d){if(!form||!d)return;form.querySelectorAll('[data-mo]').forEach(i=>d.media[+i.dataset.mo].opis=i.value);
  form.querySelectorAll('[data-ms]').forEach(i=>d.media[+i.dataset.ms].start=toSec(i.value));
  form.querySelectorAll('[data-me]').forEach(i=>d.media[+i.dataset.me].end=toSec(i.value))}
@@ -424,15 +424,35 @@ function saveEd(){syncDraft();const b=edDraft;b.tresc=b.tresc.trim();if(!b.tresc
  queue(ops);$('#ovEd').hidden=true;edDraft=null;render();openDet(clean.id);toast('Zapisano');
 }
 let upForm='ed';
+const CHUNK=4*1024*1024,MAXBIG=500*1024*1024;
+const b64=blob=>new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]||'');r.onerror=()=>rej(new Error('nie można odczytać pliku'));r.readAsDataURL(blob)});
 async function uploadFile(f){
  if(!cfg.api){toast('Wgrywanie plików działa po podłączeniu arkusza (Ustawienia)');return}
- if(f.size>MAXUP){toast('Plik ma ponad 30 MB – przytnij klip albo wrzuć go na YouTube i wklej link');return}
- const form=$('#'+upForm),hint=form.querySelector('.m-uph');hint.textContent='Wgrywanie „'+f.name+'”…';
- try{const data=await new Promise((res,rej)=>{const r=new FileReader();r.onload=()=>res(String(r.result).split(',')[1]);r.onerror=rej;r.readAsDataURL(f)});
-  const j=await api({action:'upload',name:f.name,mime:f.type,data});
-  const C=ctx(form);C.sync();C.d.media.push({typ:'drive',fid:j.file.id,mime:j.file.mime,url:'https://drive.google.com/file/d/'+j.file.id+'/view',opis:f.name.replace(/\.[^.]+$/,''),start:'',end:''});
-  C.re();toast('Wgrano plik');
- }catch(e){hint.textContent='Nie udało się wgrać: '+e.message}
+ if(f.size>MAXBIG){toast('Plik ma ponad 500 MB – przytnij klip albo wrzuć go na YouTube i wklej link');return}
+ const form=$('#'+upForm),hint=form.querySelector('.m-uph'),C=ctx(form);
+ const name=f.name||'klip',mime=f.type||'application/octet-stream';
+ const show=t=>{hint.textContent=t};
+ try{
+  show('Wgrywanie „'+name+'”: przygotowanie…');
+  const s=await api({action:'start',name,mime,size:f.size});
+  let file=null;
+  if(!s.url){
+   if(f.size>MAXUP)throw new Error('plik ma ponad 30 MB, a skrypt w arkuszu jest w starej wersji – podmień go na nowy');
+   show('Wgrywanie „'+name+'”…');
+   file=(await api({action:'upload',name,mime,data:await b64(f)})).file;
+  }else{
+   for(let st=0;st<f.size;st+=CHUNK){
+    const part=f.slice(st,Math.min(f.size,st+CHUNK));let j,tries=0;
+    for(;;){try{j=await api({action:'chunk',url:s.url,start:st,total:f.size,data:await b64(part)});break}
+     catch(e){if(++tries>=3)throw e;show('Słabe połączenie, ponawiam…');await new Promise(r=>setTimeout(r,2000))}}
+    show('Wgrywanie „'+name+'”: '+Math.round(Math.min(f.size,st+CHUNK)/f.size*100)+'%');
+    if(j.done){file=j.file;break}
+   }
+   if(!file)throw new Error('Dysk nie potwierdził zapisu');
+  }
+  C.sync();C.d.media.push({typ:'drive',fid:file.id,mime:file.mime||mime,url:'https://drive.google.com/file/d/'+file.id+'/view',opis:name.replace(/\.[^.]+$/,''),start:'',end:''});
+  C.re();toast('Wgrano plik – pamiętaj kliknąć Zapisz');
+ }catch(e){show('Nie udało się wgrać: '+(e.message||'błąd połączenia'))}
 }
 
 /* ---------- koncepty ---------- */

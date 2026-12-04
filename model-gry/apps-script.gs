@@ -29,10 +29,16 @@ function doPost(e) {
   let req;
   try { req = JSON.parse(e.postData.contents); } catch (err) { return wynik({ ok: false, error: 'json' }); }
   if (String(req.key || '') !== KLUCZ) return wynik({ ok: false, error: 'klucz' });
+  try {
+    if (req.action === 'start') return wynik({ ok: true, url: startUpload(req) });
+    if (req.action === 'chunk') return wynik(Object.assign({ ok: true }, kawalek(req)));
+    if (req.action === 'upload') return wynik({ ok: true, file: wgraj(req) });
+  } catch (err) {
+    return wynik({ ok: false, error: String(err) });
+  }
   const lock = LockService.getScriptLock();
   lock.waitLock(30000);
   try {
-    if (req.action === 'upload') return wynik({ ok: true, file: wgraj(req) });
     (req.ops || []).forEach(function (op) {
       if (!TABELE[op.table]) return;
       if (op.op === 'upsert') zapisz(op.table, op.row);
@@ -105,6 +111,48 @@ function wgraj(req) {
   const f = folder().createFile(blob);
   try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) {}
   return { id: f.getId(), name: f.getName(), mime: f.getMimeType() };
+}
+
+// Wgrywanie dużych plików w kawałkach (sesja wznawialna Dysku Google)
+function startUpload(req) {
+  const meta = { name: req.name || 'plik', parents: [folder().getId()] };
+  const r = UrlFetchApp.fetch('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', {
+    method: 'post',
+    contentType: 'application/json; charset=UTF-8',
+    payload: JSON.stringify(meta),
+    headers: {
+      Authorization: 'Bearer ' + ScriptApp.getOAuthToken(),
+      'X-Upload-Content-Type': req.mime || 'application/octet-stream',
+      'X-Upload-Content-Length': String(req.size)
+    },
+    muteHttpExceptions: true
+  });
+  const h = r.getAllHeaders();
+  const loc = h.Location || h.location;
+  if (!loc) throw new Error('Dysk ' + r.getResponseCode() + ': ' + r.getContentText().slice(0, 200));
+  return loc;
+}
+
+function kawalek(req) {
+  if (!/^https:\/\/www\.googleapis\.com\/upload\/drive\//.test(String(req.url))) throw new Error('zly adres');
+  const bytes = Utilities.base64Decode(req.data);
+  const start = Number(req.start), end = start + bytes.length - 1;
+  const r = UrlFetchApp.fetch(req.url, {
+    method: 'put',
+    contentType: 'application/octet-stream',
+    payload: bytes,
+    headers: { 'Content-Range': 'bytes ' + start + '-' + end + '/' + req.total },
+    muteHttpExceptions: true
+  });
+  const code = r.getResponseCode();
+  if (code === 308) return { done: false };
+  if (code === 200 || code === 201) {
+    const id = JSON.parse(r.getContentText()).id;
+    const f = DriveApp.getFileById(id);
+    try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (err) {}
+    return { done: true, file: { id: id, name: f.getName(), mime: f.getMimeType() } };
+  }
+  throw new Error('Dysk ' + code + ': ' + r.getContentText().slice(0, 200));
 }
 
 function wynik(o) {
