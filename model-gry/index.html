@@ -294,7 +294,7 @@ function pitchSvg(sel,opt){opt=opt||{};const big=!!opt.big,team=!sel.length;
 /* ---------- pomocnicze ---------- */
 const matches=b=>ui[b.rodzaj]&&(!q||(b.tresc+' '+b.opis+' '+conName(b.koncept)).toLowerCase().includes(q));
 const conName=id=>{const c=D.koncepty.find(x=>x.id===id);return c?c.nazwa:''};
-const byOrd=(a,b)=>a.kolejnosc-b.kolejnosc||a.tresc.localeCompare(b.tresc,'pl');
+const byOrd=(a,b)=>(Number(a.kolejnosc)||0)-(Number(b.kolejnosc)||0)||String(a.tresc||a.nazwa||'').localeCompare(String(b.tresc||b.nazwa||''),'pl');
 const conceptsOf=f=>D.koncepty.filter(c=>c.faza===f).sort(byOrd);
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 
