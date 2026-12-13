@@ -190,6 +190,7 @@ const POSN=Object.fromEntries(POS.map(p=>[p.id,p.n]));
 const GROUPS=[['Obrona',['2','4','5','3']],['Boczni',['2','3']],['Stoperzy',['4','5']],['Pomoc',['6','8','10']],['Ósemki',['8','10']],['Skrzydłowi',['7','11']],['Atak',['7','9','11']]];
 const LS={cfg:'mg-cfg',data:'mg-data',queue:'mg-queue',ui:'mg-ui'};
 const MAXUP=30*1024*1024;
+const GKEY='AIzaSyCFZsQFUl-5_K0v7N-BAjwNdznDYqK5joE'; // klucz Google API (Drive API, ograniczony do tej strony) – filmy z Dysku grają w natywnym odtwarzaczu
 
 /* ---------- stan ---------- */
 const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
@@ -277,7 +278,7 @@ function playerHtml(m){
   return '<iframe src="https://www.youtube-nocookie.com/embed/'+m.vid+'?rel=0&playsinline=1&modestbranding=1'+s+e+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'}
  if(m.typ==='drive'){if(/^image\//.test(m.mime||''))return '<img alt="" src="https://drive.google.com/thumbnail?id='+m.fid+'&sz=w1600">';
   const t=m.start!==''&&m.start!=null?'#t='+m.start+(m.end?','+m.end:''):'';
-  return '<video class="dv" data-fid="'+m.fid+'" controls playsinline preload="metadata" src="https://drive.google.com/uc?export=download&id='+m.fid+t+'"></video>'}
+  return '<video class="dv" data-fid="'+m.fid+'" controls playsinline preload="metadata" src="'+(GKEY?'https://www.googleapis.com/drive/v3/files/'+m.fid+'?alt=media&key='+GKEY:'https://drive.google.com/uc?export=download&id='+m.fid)+t+'"></video>'}
  if(m.typ==='video'){const t=m.start!==''&&m.start!=null?'#t='+m.start+(m.end?','+m.end:''):'';return '<video controls playsinline preload="metadata" src="'+esc(m.url+t)+'"></video>'}
  if(m.typ==='obraz')return '<img alt="" src="'+esc(m.url)+'">';
  return '<div class="linkcard"><div>'+(m.typ==='veo'?'Klip z Veo otwiera się w aplikacji Veo.':'Zewnętrzny link')+(m.start?' Fragment od '+fmt(m.start)+'.':'')+'</div><a href="'+esc(m.url)+'" target="_blank" rel="noopener">Otwórz '+(m.typ==='veo'?'w Veo':'link')+' ↗</a></div>';
