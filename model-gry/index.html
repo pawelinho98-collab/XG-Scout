@@ -116,8 +116,10 @@ label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
 .addm input{flex:1 1 220px;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--bg);font-size:16px}
 .hint{font-size:13px;color:var(--mut);margin:0}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.acts .sp{flex:1}
-.player{background:#000;border-radius:12px;overflow:hidden;aspect-ratio:16/9;display:grid;place-items:center}
-.player iframe,.player video,.player img{width:100%;height:100%;border:0;display:block;object-fit:contain}
+.player{background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center;min-height:180px}
+.player iframe{width:100%;aspect-ratio:16/9;height:auto;border:0;display:block}
+.player video,.player img{width:100%;height:auto;max-height:75vh;display:block;object-fit:contain;background:#000}
+.player .linkcard{aspect-ratio:16/9;width:100%;align-content:center}
 .linkcard{color:#fff;text-align:center;padding:20px;display:grid;gap:10px;justify-items:center}
 .linkcard a{background:#fff;color:#111;padding:10px 16px;border-radius:9px;font-weight:600;text-decoration:none}
 .mtabs{display:flex;gap:8px;overflow-x:auto}
@@ -273,7 +275,8 @@ function playerHtml(m){
  if(m.typ==='youtube'){const s=m.start!==''&&m.start!=null?'&start='+m.start:'',e=m.end!==''&&m.end!=null?'&end='+m.end:'';
   return '<iframe src="https://www.youtube-nocookie.com/embed/'+m.vid+'?rel=0&playsinline=1&modestbranding=1'+s+e+'" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>'}
  if(m.typ==='drive'){if(/^image\//.test(m.mime||''))return '<img alt="" src="https://drive.google.com/thumbnail?id='+m.fid+'&sz=w1600">';
-  return '<iframe src="https://drive.google.com/file/d/'+m.fid+'/preview" allow="autoplay; fullscreen" allowfullscreen></iframe>'}
+  const t=m.start!==''&&m.start!=null?'#t='+m.start+(m.end?','+m.end:''):'';
+  return '<video class="dv" data-fid="'+m.fid+'" controls playsinline preload="metadata" src="https://drive.google.com/uc?export=download&id='+m.fid+t+'"></video>'}
  if(m.typ==='video'){const t=m.start!==''&&m.start!=null?'#t='+m.start+(m.end?','+m.end:''):'';return '<video controls playsinline preload="metadata" src="'+esc(m.url+t)+'"></video>'}
  if(m.typ==='obraz')return '<img alt="" src="'+esc(m.url)+'">';
  return '<div class="linkcard"><div>'+(m.typ==='veo'?'Klip z Veo otwiera się w aplikacji Veo.':'Zewnętrzny link')+(m.start?' Fragment od '+fmt(m.start)+'.':'')+'</div><a href="'+esc(m.url)+'" target="_blank" rel="noopener">Otwórz '+(m.typ==='veo'?'w Veo':'link')+' ↗</a></div>';
@@ -389,7 +392,7 @@ function moveB(dir){const b=D.zachowania.find(x=>x.id===detId);if(!b)return;
 function openEd(b,isNew){
  edDraft=JSON.parse(JSON.stringify(b));edDraft._new=isNew;$('#ovDet').hidden=true;renderEd();$('#ovEd').hidden=false;setTimeout(()=>{const t=$('#e_t');if(t&&isNew)t.focus()},40);
 }
-function mediaEd(list){return '<div class="f"><b style="font-size:14px">Wideo i grafiki</b><div class="media-list">'+list.map((m,i)=>{const t=thumbOf(m),tm=m.typ==='youtube'||m.typ==='video'||m.typ==='veo';
+function mediaEd(list){return '<div class="f"><b style="font-size:14px">Wideo i grafiki</b><div class="media-list">'+list.map((m,i)=>{const t=thumbOf(m),tm=m.typ==='youtube'||m.typ==='video'||m.typ==='veo'||(m.typ==='drive'&&!/^image\//.test(m.mime||''));
    return '<div class="mrow"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[m.typ])+'</div><div><input data-mo="'+i+'" value="'+esc(m.opis||'')+'" placeholder="Podpis, np. mecz z LKS, 23. min">'+(tm?'<div class="times">od <input data-ms="'+i+'" value="'+fmt(m.start)+'" placeholder="0:00" inputmode="numeric"> do <input data-me="'+i+'" value="'+fmt(m.end)+'" placeholder="koniec" inputmode="numeric"></div>':'<div class="times">'+TYPL[m.typ]+'</div>')+'</div><div style="display:grid;gap:4px">'+(i?'<button type="button" class="ghost sm" data-mup="'+i+'" aria-label="Wyżej">↑</button>':'')+'<button type="button" class="ghost sm danger" data-mdel="'+i+'" aria-label="Usuń">×</button></div></div>'}).join('')
  +'</div><div class="addm"><input class="m-url" placeholder="Wklej link: YouTube, Veo, Dysk Google, plik .mp4 lub zdjęcie"><button type="button" class="ghost" data-addurl>Dodaj link</button><button type="button" class="ghost" data-upload>Wgraj plik</button></div>'
  +'<p class="hint m-uph">YouTube: możesz ustawić sekundę startu i końca fragmentu. Wgrany plik trafia na Twój Dysk do folderu „Model gry – materiały” (do 500 MB, świeży film Dysk przetwarza kilka minut).</p></div>'}
@@ -565,6 +568,7 @@ document.addEventListener('click',e=>{
  else if(d.simp!==undefined)$('#impIn').click();
  else if(d.spush!==undefined){if(confirm('Wysłać wszystkie zachowania i koncepty z tego urządzenia do arkusza (nadpisze wpisy o tych samych id)?'))pushAll()}
 });
+document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const f=document.createElement('iframe');f.src='https://drive.google.com/file/d/'+v.dataset.fid+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;v.replaceWith(f)},true);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){for(const id of ['#ovEd','#ovC','#ovS','#ovDet'])if(!$(id).hidden){$(id).hidden=true;if(id==='#ovDet')$('#det').innerHTML='';break}}
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-pos]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
