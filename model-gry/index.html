@@ -118,6 +118,7 @@ label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
 .acts{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.acts .sp{flex:1}
 .player{background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center;min-height:180px}
 .player iframe{width:100%;aspect-ratio:16/9;height:auto;border:0;display:block}
+.player iframe.drv{aspect-ratio:auto}
 .player video,.player img{width:100%;height:auto;max-height:75vh;display:block;object-fit:contain;background:#000}
 .player .linkcard{aspect-ratio:16/9;width:100%;align-content:center}
 .linkcard{color:#fff;text-align:center;padding:20px;display:grid;gap:10px;justify-items:center}
@@ -568,7 +569,9 @@ document.addEventListener('click',e=>{
  else if(d.simp!==undefined)$('#impIn').click();
  else if(d.spush!==undefined){if(confirm('Wysłać wszystkie zachowania i koncepty z tego urządzenia do arkusza (nadpisze wpisy o tych samych id)?'))pushAll()}
 });
-document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const f=document.createElement('iframe');f.src='https://drive.google.com/file/d/'+v.dataset.fid+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;v.replaceWith(f)},true);
+document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const f=document.createElement('iframe');f.className='drv';f.src='https://drive.google.com/file/d/'+v.dataset.fid+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;v.replaceWith(f);fitDrv()},true);
+function fitDrv(){document.querySelectorAll('.player iframe.drv').forEach(f=>{const w=f.clientWidth;if(w)f.style.height=Math.round(w*9/16+60)+'px'})}
+window.addEventListener('resize',fitDrv);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){for(const id of ['#ovEd','#ovC','#ovS','#ovDet'])if(!$(id).hidden){$(id).hidden=true;if(id==='#ovDet')$('#det').innerHTML='';break}}
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-pos]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
