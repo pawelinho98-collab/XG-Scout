@@ -366,7 +366,9 @@ function render(){
  let h='';
  if(!cfg.api&&!D.zachowania.length&&!D.koncepty.length)h+='<div class="setup"><p><b>Zacznij od podłączenia arkusza</b>, żeby model był wspólny dla sztabu i działał na każdym urządzeniu. Możesz też od razu dodawać – w trybie lokalnym dane zostają w tej przeglądarce i później wyślesz je do arkusza.</p><button class="pri" data-act="settings">Podłącz arkusz</button></div>';
  h+=ui.view==='pozycje'?viewPoz():viewFazy();
- $('#main').innerHTML=h;
+ const sameV=render.lastV===ui.view+'|'+ui.pos,bd=$('#main .board'),sx=window.scrollX,sy=window.scrollY,bl=bd?bd.scrollLeft:0,ct=[...document.querySelectorAll('#main .col-b')].map(x=>x.scrollTop);
+ $('#main').innerHTML=h;render.lastV=ui.view+'|'+ui.pos;
+ if(sameV){const nb=$('#main .board');if(nb){nb.style.scrollSnapType='none';nb.scrollLeft=bl;document.querySelectorAll('#main .col-b').forEach((x,i)=>x.scrollTop=ct[i]||0);requestAnimationFrame(()=>nb.style.scrollSnapType='')}window.scrollTo(sx,sy)}
 }
 const cSelf=c=>ui[c.rodzaj]&&ui.lv[c.poziom]&&(!q||(c.nazwa+' '+c.opis).toLowerCase().includes(q));
 function cVis(c){return cSelf(c)||D.zachowania.some(b=>b.koncept===c.id&&matches(b))}
