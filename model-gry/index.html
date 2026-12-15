@@ -153,6 +153,7 @@ label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
 .player{background:#000;border-radius:12px;overflow:hidden;display:grid;place-items:center;min-height:180px}
 .player iframe{width:100%;aspect-ratio:16/9;height:auto;border:0;display:block}
 .player iframe.drv{aspect-ratio:auto}
+.drvbox{width:100%;background:#fff}.drvbar{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 10px;font-size:13px;color:var(--mut);background:var(--bg)}
 .player video,.player img{width:100%;height:auto;max-height:75vh;display:block;object-fit:contain;background:#000}
 .player .linkcard{aspect-ratio:16/9;width:100%;align-content:center}
 .linkcard{color:#fff;text-align:center;padding:20px;display:grid;gap:10px;justify-items:center}
@@ -804,7 +805,7 @@ function boardSvg(m,cls){const v=boardVB(m),u=++drawUid;
  return '<svg class="'+(cls||'drw-svg')+'" viewBox="'+v.x+' '+v.y+' '+v.w+' '+v.h+'" preserveAspectRatio="xMidYMid meet">'+(m.typ==='rysunek'?pitchLines():'')+drawShapes(m.shapes||[],dS(m),u)+'</svg>'}
 const vsrc=s=>s.typ==='drive'?(GKEY?'https://www.googleapis.com/drive/v3/files/'+s.fid+'?alt=media&key='+GKEY:'https://drive.google.com/uc?export=download&id='+s.fid):s.url;
 function klatkaHtml(m){const ar=+m.ar||16/9;
- return '<div class="kl" style="aspect-ratio:'+ar+'"><video class="kv" muted playsinline preload="auto" src="'+esc(vsrc(m.src)+'#t='+(+m.t||0))+'"></video>'+boardSvg(m,'kl-ov')+'<button type="button" class="kl-play" data-klplay>▶ Odtwórz od tej chwili</button></div>'}
+ return '<div class="kl" style="aspect-ratio:'+ar+'"><video class="kv" muted playsinline preload="metadata" src="'+esc(vsrc(m.src)+'#t='+(+m.t||0))+'"></video>'+boardSvg(m,'kl-ov')+'<button type="button" class="kl-play" data-klplay>▶ Odtwórz od tej chwili</button></div>'}
 
 /* edytor */
 let DR=null;
@@ -975,6 +976,7 @@ document.addEventListener('click',e=>{
  else if(d.mdel){const C=ctx(t.closest('form'));C.sync();C.d.media.splice(+d.mdel,1);C.re()}
  else if(d.mup){const C=ctx(t.closest('form'));C.sync();const i=+d.mup,m=C.d.media;[m[i-1],m[i]]=[m[i],m[i-1]];C.re()}
  else if(d.openc)openCDet(d.openc);
+ else if(d.native){const box=t.closest('.drvbox');if(box){box.outerHTML='<video class="dv" data-fid="'+d.native+'" controls playsinline autoplay preload="metadata" src="https://www.googleapis.com/drive/v3/files/'+d.native+'?alt=media&key='+GKEY+'"></video>'}}
  else if(d.drnew!==undefined){const form=t.closest('form'),C=ctx(form);C.sync();openDraw({typ:'rysunek',pitch:'full',shapes:[],opis:''},m=>{C.d.media.push(m);C.re();toast('Dodano rysunek – pamiętaj kliknąć Zapisz')})}
  else if(d.mdraw){const form=t.closest('form'),C=ctx(form);C.sync();const i=+d.mdraw;openDraw(C.d.media[i],m=>{C.d.media[i]=m;C.re()})}
  else if(d.frame){const [k,id,i]=d.frame.split('|'),e=entOf(k,id),m=e&&e.media[+i],v=$('#det .player video');
@@ -1014,7 +1016,17 @@ document.addEventListener('click',e=>{
  else if(d.simp!==undefined)$('#impIn').click();
  else if(d.spush!==undefined){if(confirm('Wysłać wszystkie zachowania i koncepty z tego urządzenia do arkusza (nadpisze wpisy o tych samych id)?'))pushAll()}
 });
-document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const f=document.createElement('iframe');f.className='drv';f.src='https://drive.google.com/file/d/'+v.dataset.fid+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;v.replaceWith(f);fitDrv()},true);
+/* film z Dysku: przy błędzie najpierw ponów w odtwarzaczu telefonu, dopiero potem okienko Dysku */
+const DRVWHY={};
+document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const fid=v.dataset.fid,n=+(v.dataset.retry||0);
+ if(n<2){v.dataset.retry=n+1;setTimeout(()=>{if(!v.isConnected)return;v.load()},800*(n+1));return}
+ const box=document.createElement('div');box.className='drvbox';
+ const f=document.createElement('iframe');f.className='drv';f.src='https://drive.google.com/file/d/'+fid+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;
+ const bar=document.createElement('div');bar.className='drvbar';bar.innerHTML='<span>Odtwarzacz telefonu nie wczytał filmu<span class="why"></span> – gra okienko Dysku.</span><button type="button" class="ghost sm" data-native="'+fid+'">Spróbuj ponownie</button>';
+ box.append(f,bar);v.replaceWith(box);fitDrv();
+ if(GKEY&&!DRVWHY[fid])fetch('https://www.googleapis.com/drive/v3/files/'+fid+'?alt=media&key='+GKEY,{headers:{Range:'bytes=0-0'}}).then(r=>r.ok?'':r.json().then(j=>{const er=(j.error&&j.error.errors&&j.error.errors[0])||{};return er.reason||j.error&&j.error.message||('HTTP '+r.status)},()=>'HTTP '+r.status)).catch(()=>'brak połączenia').then(w=>{DRVWHY[fid]=w||'';const el=bar.querySelector('.why');if(el&&w)el.textContent=' ('+w+')'});
+ else if(DRVWHY[fid]){bar.querySelector('.why').textContent=' ('+DRVWHY[fid]+')'}
+},true);
 function fitDrv(){document.querySelectorAll('.player iframe.drv').forEach(f=>{const w=f.clientWidth;if(w)f.style.height=Math.round(w*9/16+60)+'px'})}
 window.addEventListener('resize',fitDrv);
 document.addEventListener('keydown',e=>{
