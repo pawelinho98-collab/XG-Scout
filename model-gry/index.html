@@ -59,6 +59,26 @@ main{padding:14px max(4vw,14px) 60px;max-width:1500px;margin:0 auto}
 .kc.o{border-color:color-mix(in srgb,var(--ob) 55%,var(--line))}
 .kc.p{background:var(--p);border:1.5px dashed var(--pb)}
 .kc.bez{font-style:italic;font-weight:500;color:var(--mut)}
+.zr{border-radius:10px;background:color-mix(in srgb,var(--lc) 14%,var(--card));border:1.5px solid color-mix(in srgb,var(--lc) 70%,transparent);overflow:hidden}
+.zr.prop,.zs.prop{background:var(--bg);border:1.5px dashed var(--line);color:var(--mut);filter:grayscale(.6);opacity:.85}
+.zr-r{display:flex;align-items:stretch}
+.zr-t{flex:1;text-align:left;background:none;border:0;padding:10px 11px;font-weight:600;font-size:15px;line-height:1.3;color:inherit;cursor:pointer}
+.zr-x{flex:none;min-width:44px;background:color-mix(in srgb,var(--lc) 22%,transparent);border:0;border-left:1px solid color-mix(in srgb,var(--lc) 35%,transparent);font-size:20px;font-weight:700;color:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.zr-x b{font-size:11px;font-weight:600;opacity:.75;margin-top:2px}
+.subs{display:grid;gap:6px;padding:0 8px 8px 16px}
+.zs{text-align:left;border-radius:8px;padding:7px 9px;font-size:14px;font-weight:500;line-height:1.3;background:var(--card);border:1.5px solid color-mix(in srgb,var(--lc) 60%,transparent);cursor:pointer;color:var(--ink)}
+.zs.add{background:none;border:1.5px dashed var(--line);color:var(--mut);--lc:var(--line)}
+.zp{display:flex;flex-wrap:wrap;gap:3px;margin-top:5px}.zp i{font-style:normal;font-size:11px;font-weight:700;padding:0 5px;border-radius:5px;background:rgba(0,0,0,.08)}
+.lvb{display:inline-flex;align-items:center;font-size:12px;font-weight:700;padding:2px 8px;border-radius:6px;background:color-mix(in srgb,var(--lc) 18%,var(--card));border:1.5px solid var(--lc);color:var(--ink)}
+.card.lvx{border:2px solid var(--lc);background:color-mix(in srgb,var(--lc) 10%,var(--card))}
+.card.lvx.prop{border:2px dashed var(--line);background:var(--bg);filter:grayscale(.6);opacity:.85}
+.lvseg{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.lvseg button{min-height:42px;border-radius:9px;border:2px solid color-mix(in srgb,var(--lc) 40%,var(--line));background:var(--bg);font-weight:600;font-size:14px}
+.lvseg button[aria-pressed=true]{background:color-mix(in srgb,var(--lc) 22%,var(--card));border-color:var(--lc)}
+.lvf{display:flex;gap:6px;flex-wrap:wrap;flex-basis:100%}
+.lvfb{min-height:32px;padding:0 10px;border-radius:8px;font-size:13px;font-weight:600;border:1.5px solid var(--lc);background:color-mix(in srgb,var(--lc) 16%,var(--card))}
+.lvfb[aria-pressed=false]{opacity:.4;background:none;text-decoration:line-through}
+.prules{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin-bottom:10px}
 .kc.add{background:none;border-style:dashed;color:var(--mut);font-weight:500;box-shadow:none}
 .det-sec{border-top:1px solid var(--line);padding-top:12px}
 .det-sec h3{font-size:22px}
@@ -153,13 +173,13 @@ label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
 .setup{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .setup p{margin:0;flex:1 1 280px}
 code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:14px;overflow-wrap:anywhere}
-@media(max-width:760px){.col{flex-basis:72vw;max-height:none}.board{margin:0 -14px;padding:2px 14px 14px;scroll-padding:0 14px}.poz{grid-template-columns:minmax(0,1fr)}.poz-side{position:static}.picker,.det-grid{grid-template-columns:minmax(0,1fr)}.det-grid .mini-wrap{max-width:160px}.two{grid-template-columns:minmax(0,1fr)}.dlg{padding:14px;border-radius:14px}.ov{padding:6px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bar{gap:6px;padding:6px 10px}.flt{order:3;flex-basis:100%;flex-wrap:nowrap}.tg{min-height:36px;padding:0 8px;font-size:14px}#q{flex:1;width:auto;min-height:36px}#btnNew{margin-left:auto;min-height:40px}.tab{min-height:38px;padding:0 12px}.c-body{padding:8px;gap:6px}.c-body p{font-size:14px}.c-body .mini{width:30px;height:40px}.c-meta{padding:0 8px 8px}.top{padding-bottom:10px}.top h1 small{font-size:13px}.concept{padding:10px}}
+@media(max-width:760px){.lvseg{grid-template-columns:repeat(2,minmax(0,1fr))}.lvf{order:4}.col{flex-basis:72vw;max-height:none}.board{margin:0 -14px;padding:2px 14px 14px;scroll-padding:0 14px}.poz{grid-template-columns:minmax(0,1fr)}.poz-side{position:static}.picker,.det-grid{grid-template-columns:minmax(0,1fr)}.det-grid .mini-wrap{max-width:160px}.two{grid-template-columns:minmax(0,1fr)}.dlg{padding:14px;border-radius:14px}.ov{padding:6px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bar{gap:6px;padding:6px 10px}.flt{order:3;flex-basis:100%;flex-wrap:nowrap}.tg{min-height:36px;padding:0 8px;font-size:14px}#q{flex:1;width:auto;min-height:36px}#btnNew{margin-left:auto;min-height:40px}.tab{min-height:38px;padding:0 12px}.c-body{padding:8px;gap:6px}.c-body p{font-size:14px}.c-body .mini{width:30px;height:40px}.c-meta{padding:0 8px 8px}.top{padding-bottom:10px}.top h1 small{font-size:13px}.concept{padding:10px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
 </head>
 <body>
 <header class="top">
-  <h1>Model gry<small>Pilica Koniecpol · zasady, zachowania i pomysły</small></h1>
+  <h1>Model gry<small>Pilica Koniecpol · zasady i subzasady</small></h1>
   <span id="sync" class="sync">Tryb lokalny</span>
   <button id="btnSet" class="icon-btn" aria-label="Ustawienia">Ustawienia</button>
 </header>
@@ -169,11 +189,12 @@ code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:14px;overf
     <button class="tab" role="tab" data-view="pozycje">Pozycje</button>
   </div>
   <div class="flt">
-    <label class="tg o"><input type="checkbox" id="fO" checked>Oczekiwane</label>
-    <label class="tg p"><input type="checkbox" id="fP" checked>Pomysły</label>
+    <label class="tg o"><input type="checkbox" id="fO" checked>Obowiązujące</label>
+    <label class="tg p"><input type="checkbox" id="fP" checked>Propozycje</label>
     <input id="q" type="search" placeholder="Szukaj…" aria-label="Szukaj">
   </div>
-  <button id="btnNew" class="pri">+ Zachowanie</button>
+  <button id="btnNew" class="pri">+ Zasada</button>
+  <div class="lvf" id="lvf"></div>
 </div>
 <main id="main"></main>
 
@@ -204,6 +225,10 @@ const POSN=Object.fromEntries(POS.map(p=>[p.id,p.n]));
 const GROUPS=[['Obrona',['2','4','5','3']],['Boczni',['2','3']],['Stoperzy',['4','5']],['Pomoc',['6','8','10']],['Ósemki',['8','10']],['Skrzydłowi',['7','11']],['Atak',['7','9','11']]];
 const LS={cfg:'mg-cfg',data:'mg-data',queue:'mg-queue',ui:'mg-ui'};
 const MAXUP=30*1024*1024;
+const LV=[['dr','Drużynowa','#2f8a57'],['gr','Grupowa','#2b6cb0'],['po','Pozycyjna','#d9822b'],['in','Indywidualna','#8e44ad']];
+const LVN=Object.fromEntries(LV.map(l=>[l[0],l[1]])),LVC=Object.fromEntries(LV.map(l=>[l[0],l[2]]));
+const lvOk=v=>LVN[v]?v:'dr';
+const splitR=v=>String(v||'').split('|');
 const GKEY='AIzaSyCFZsQFUl-5_K0v7N-BAjwNdznDYqK5joE'; // klucz Google API (Drive API, ograniczony do tej strony) – filmy z Dysku grają w natywnym odtwarzaczu
 
 /* ---------- stan ---------- */
@@ -211,7 +236,8 @@ const ls={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}
 let cfg=ls.get(LS.cfg,{api:'',key:''});
 let D=ls.get(LS.data,{zachowania:[],koncepty:[]});
 let Q=ls.get(LS.queue,[]);
-let ui=Object.assign({view:'fazy',phase:'all',pos:'6',team:false,o:true,p:true},ls.get(LS.ui,{}));
+let ui=Object.assign({view:'fazy',phase:'all',pos:'6',team:false,o:true,p:true,open:{}},ls.get(LS.ui,{}));
+ui.lv=Object.assign({dr:true,gr:true,po:true,in:true},ui.lv||{});ui.open=ui.open||{};
 let q='',busy=false,curList=[],navList=[],edDraft=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -224,14 +250,16 @@ const saveUi=()=>ls.set(LS.ui,ui);
 /* ---------- normalizacja danych z arkusza ---------- */
 function normB(r){let m=[];try{m=typeof r.media==='string'?(r.media?JSON.parse(r.media):[]):(r.media||[])}catch(e){m=[]}
  const poz=Array.isArray(r.pozycje)?r.pozycje:String(r.pozycje||'').split(/[,;\s]+/).filter(Boolean);
- return {id:String(r.id),faza:fazaOk(r.faza),koncept:String(r.koncept||''),rodzaj:r.rodzaj==='p'?'p':'o',tresc:String(r.tresc||''),opis:String(r.opis||''),pozycje:poz.filter(p=>POSN[p]),media:Array.isArray(m)?m:[],kolejnosc:Number(r.kolejnosc)||0}}
+ const rr=splitR(r.rodzaj);
+ return {id:String(r.id),faza:fazaOk(r.faza),koncept:String(r.koncept||''),rodzaj:rr[0]==='p'?'p':'o',poziom:lvOk(r.poziom||rr[1]),tresc:String(r.tresc||''),opis:String(r.opis||''),pozycje:poz.filter(p=>POSN[p]),media:Array.isArray(m)?m:[],kolejnosc:Number(r.kolejnosc)||0}}
 function parseMedia(v){try{const m=typeof v==='string'?(v?JSON.parse(v):[]):(v||[]);return Array.isArray(m)?m:[]}catch(e){return []}}
-function normC(r){return {id:String(r.id),faza:fazaOk(r.faza),nazwa:String(r.nazwa||''),kolejnosc:Number(r.kolejnosc)||0,rodzaj:r.rodzaj==='p'?'p':'o',opis:String(r.opis||''),media:parseMedia(r.media)}}
+function normC(r){const rr=splitR(r.rodzaj),pz=Array.isArray(r.pozycje)?r.pozycje:String(r.pozycje!=null?r.pozycje:(rr[2]||'')).split(/[,;\s]+/).filter(Boolean);
+ return {id:String(r.id),faza:fazaOk(r.faza),nazwa:String(r.nazwa||''),kolejnosc:Number(r.kolejnosc)||0,rodzaj:rr[0]==='p'?'p':'o',poziom:lvOk(r.poziom||rr[1]),pozycje:pz.filter(x=>POSN[x]),opis:String(r.opis||''),media:parseMedia(r.media)}}
 function setData(d){D={zachowania:(d.zachowania||[]).map(normB),koncepty:(d.koncepty||[]).map(normC)};ls.set(LS.data,D)}
-if(!cfg.api&&!D.zachowania.length&&!D.koncepty.length&&!ls.get('mg-seeded',false)){D.koncepty=SEED_K.map((k,i)=>({id:k[0],faza:k[1],nazwa:k[2],kolejnosc:i,rodzaj:'o',opis:'',media:[]}));ls.set('mg-seeded',true)}
+if(!cfg.api&&!D.zachowania.length&&!D.koncepty.length&&!ls.get('mg-seeded',false)){D.koncepty=SEED_K.map((k,i)=>({id:k[0],faza:k[1],nazwa:k[2],kolejnosc:i,rodzaj:'o',poziom:'dr',pozycje:[],opis:'',media:[]}));ls.set('mg-seeded',true)}
 setData(D);
-const rowB=b=>({id:b.id,faza:b.faza,koncept:b.koncept,rodzaj:b.rodzaj,tresc:b.tresc,opis:b.opis,pozycje:b.pozycje.join(','),media:JSON.stringify(b.media),kolejnosc:b.kolejnosc});
-const rowC=c=>({id:c.id,faza:c.faza,nazwa:c.nazwa,kolejnosc:c.kolejnosc,rodzaj:c.rodzaj||'o',opis:c.opis||'',media:JSON.stringify(c.media||[])});
+const rowB=b=>({id:b.id,faza:b.faza,koncept:b.koncept,rodzaj:b.rodzaj+'|'+lvOk(b.poziom),tresc:b.tresc,opis:b.opis,pozycje:b.pozycje.join(','),media:JSON.stringify(b.media),kolejnosc:b.kolejnosc});
+const rowC=c=>({id:c.id,faza:c.faza,nazwa:c.nazwa,kolejnosc:c.kolejnosc,rodzaj:(c.rodzaj||'o')+'|'+lvOk(c.poziom)+'|'+(c.pozycje||[]).join(','),opis:c.opis||'',media:JSON.stringify(c.media||[])});
 
 /* ---------- synchronizacja ---------- */
 function status(t,err){const s=$('#sync');s.textContent=t;s.classList.toggle('err',!!err)}
@@ -311,63 +339,79 @@ function pitchSvg(sel,opt){opt=opt||{};const big=!!opt.big,team=!sel.length;
 }
 
 /* ---------- pomocnicze ---------- */
-const matches=b=>ui[b.rodzaj]&&(!q||(b.tresc+' '+b.opis+' '+conName(b.koncept)).toLowerCase().includes(q));
+const matches=b=>ui[b.rodzaj]&&ui.lv[b.poziom]&&(!q||(b.tresc+' '+b.opis+' '+conName(b.koncept)).toLowerCase().includes(q));
 const conName=id=>{const c=D.koncepty.find(x=>x.id===id);return c?c.nazwa:''};
+const propLast=(a,b)=>(a.rodzaj==='p')-(b.rodzaj==='p');
 const byOrd=(a,b)=>(Number(a.kolejnosc)||0)-(Number(b.kolejnosc)||0)||String(a.tresc||a.nazwa||'').localeCompare(String(b.tresc||b.nazwa||''),'pl');
 const conceptsOf=f=>D.koncepty.filter(c=>c.faza===f).sort(byOrd);
 function toast(t){const e=$('#toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2600)}
 
+function lvBadge(v){return '<span class="lvb" style="--lc:'+LVC[v]+'">'+LVN[v]+'</span>'}
 function card(b,showCon){
  const m=b.media[0],th=thumbOf(m),n=b.media.length;
- const posTxt=b.pozycje.length?b.pozycje.map(p=>'<span class="tagp">'+p+'</span>').join(''):'<span class="tagp">Drużyna</span>';
- return '<button class="card '+b.rodzaj+'" data-open="'+esc(b.id)+'">'
+ const posTxt=b.pozycje.length?b.pozycje.map(p=>'<span class="tagp">'+p+'</span>').join(''):'<span class="tagp">Cała drużyna</span>';
+ return '<button class="card lvx'+(b.rodzaj==='p'?' prop':'')+'" style="--lc:'+LVC[b.poziom]+'" data-open="'+esc(b.id)+'">'
   +(n?'<div class="thumb"'+bgStyle(th)+'>'+(isVid(m)?'<span class="play"></span>':(th?'':TYPL[m.typ]))+(n>1?'<span class="n">'+n+'</span>':'')+'</div>':'')
   +'<div class="c-body"><p>'+esc(b.tresc)+'</p>'+pitchSvg(b.pozycje)+'</div>'
-  +'<div class="c-meta">'+(showCon&&b.koncept?'<span class="tagp">'+esc(conName(b.koncept))+'</span>':'')+posTxt+'</div></button>';
+  +'<div class="c-meta">'+lvBadge(b.poziom)+(b.rodzaj==='p'?'<span class="tagp">Propozycja</span>':'')+(showCon&&b.koncept?'<span class="tagp">'+esc(conName(b.koncept))+'</span>':'')+posTxt+'</div></button>';
 }
 
 /* ---------- widoki ---------- */
 function render(){
  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===ui.view));
  $('#fO').checked=ui.o;$('#fP').checked=ui.p;
+ $('#lvf').innerHTML=LV.map(([k,n,c])=>'<button class="lvfb" data-lvf="'+k+'" style="--lc:'+c+'" aria-pressed="'+!!ui.lv[k]+'">'+n+'</button>').join('');
  curList=[];
  let h='';
  if(!cfg.api&&!D.zachowania.length&&!D.koncepty.length)h+='<div class="setup"><p><b>Zacznij od podłączenia arkusza</b>, żeby model był wspólny dla sztabu i działał na każdym urządzeniu. Możesz też od razu dodawać – w trybie lokalnym dane zostają w tej przeglądarce i później wyślesz je do arkusza.</p><button class="pri" data-act="settings">Podłącz arkusz</button></div>';
  h+=ui.view==='pozycje'?viewPoz():viewFazy();
  $('#main').innerHTML=h;
 }
-function cVis(c){const vb=D.zachowania.some(b=>b.koncept===c.id&&matches(b));return vb||(ui[c.rodzaj]&&(!q||(c.nazwa+' '+c.opis).toLowerCase().includes(q)))}
+const cSelf=c=>ui[c.rodzaj]&&ui.lv[c.poziom]&&(!q||(c.nazwa+' '+c.opis).toLowerCase().includes(q));
+function cVis(c){return cSelf(c)||D.zachowania.some(b=>b.koncept===c.id&&matches(b))}
+const posMini=a=>a&&a.length?'<span class="zp">'+a.map(x=>'<i>'+x+'</i>').join('')+'</span>':'';
+function ruleTile(c,toggle){
+ const subs=D.zachowania.filter(b=>b.koncept===c.id);const vs=subs.filter(matches).sort((a,b)=>propLast(a,b)||byOrd(a,b));
+ const open=!!ui.open[c.id]||(q&&vs.length);
+ let h='<div class="zr'+(c.rodzaj==='p'?' prop':'')+'" style="--lc:'+LVC[c.poziom]+'"><div class="zr-r"><button class="zr-t" data-openc="'+esc(c.id)+'">'+esc(c.nazwa)+posMini(c.pozycje)+'</button>'
+  +(toggle?'<button class="zr-x" data-tog="'+esc(c.id)+'" aria-expanded="'+!!open+'" aria-label="Subzasady">'+(open?'−':'+')+(subs.length?'<b>'+subs.length+'</b>':'')+'</button>':'')+'</div>';
+ if(toggle&&open){h+='<div class="subs">'+vs.map(b=>'<button class="zs'+(b.rodzaj==='p'?' prop':'')+'" style="--lc:'+LVC[b.poziom]+'" data-open="'+esc(b.id)+'">'+esc(b.tresc)+posMini(b.pozycje)+'</button>').join('')
+  +'<button class="zs add" data-newb="'+c.faza+'|'+esc(c.id)+'">+ Subzasada</button></div>'}
+ return h+'</div>';
+}
 function viewFazy(){
  let h='<div class="board">';
  PH.forEach(([k,n])=>{
-  const cons=conceptsOf(k).filter(cVis);
+  const cons=conceptsOf(k).filter(cVis).sort((a,b)=>propLast(a,b)||byOrd(a,b));
   const orph=D.zachowania.filter(b=>b.faza===k&&!D.koncepty.some(x=>x.id===b.koncept)&&matches(b));
   h+='<section class="col"><div class="col-h"><span class="dot" style="background:'+PHC[k]+'"></span><h2>'+n+'</h2><span class="cnt">'+cons.length+'</span></div><div class="col-b">'
-   +cons.map(c=>'<button class="kc '+c.rodzaj+'" data-openc="'+esc(c.id)+'">'+esc(c.nazwa)+'</button>').join('')
-   +(orph.length?'<button class="kc bez" data-orph="'+k+'">Bez konceptu ('+orph.length+')</button>':'')
-   +'<button class="kc add" data-newc="'+k+'">+ Nowy koncept</button>'
+   +cons.map(c=>ruleTile(c,true)).join('')
+   +(orph.length?'<button class="kc bez" data-orph="'+k+'">Subzasady bez zasady ('+orph.length+')</button>':'')
+   +'<button class="kc add" data-newc="'+k+'">+ Nowa zasada</button>'
    +'</div></section>';
  });
  return h+'</div>';
 }
 function openOrph(k){const bs=D.zachowania.filter(b=>b.faza===k&&!D.koncepty.some(x=>x.id===b.koncept)).sort(byOrd);
- $('#det').innerHTML='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[k]+'"></span>'+esc(PHN[k])+'</div><h2 style="margin-top:6px">Zachowania bez konceptu</h2></div><button class="x" data-close aria-label="Zamknij">×</button></div>'
+ $('#det').innerHTML='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[k]+'"></span>'+esc(PHN[k])+'</div><h2 style="margin-top:6px">Subzasady bez zasady</h2></div><button class="x" data-close aria-label="Zamknij">×</button></div>'
   +(bs.length?'<div class="grid">'+bs.map(b=>card(b,false)).join('')+'</div>':'<p class="empty">Brak.</p>')
   +'<div class="acts"><span class="sp"></span><button class="ghost" data-close>Zamknij</button></div>';
  $('#ovDet').hidden=false}
 function viewPoz(){
  const p=ui.pos;
  const mine=D.zachowania.filter(b=>(b.pozycje.includes(p)||(ui.team&&!b.pozycje.length))&&matches(b));
- const teamN=D.zachowania.filter(b=>!b.pozycje.length&&matches(b)).length;
+ const teamN=D.zachowania.filter(b=>!b.pozycje.length&&matches(b)).length+D.koncepty.filter(c=>!c.pozycje.length&&cSelf(c)).length;
+ const rulesP=D.koncepty.filter(c=>(c.pozycje.includes(p)||(ui.team&&!c.pozycje.length))&&cSelf(c));
  let h='<div class="poz"><aside class="poz-side"><p class="hint">Wybierz pozycję na boisku</p><h2>'+p+' · '+esc(POSN[p])+'</h2>'
   +pitchSvg([p],{big:true})
   +'<label class="row-tg"><input type="checkbox" id="teamTg"'+(ui.team?' checked':'')+'>Pokaż też zasady całej drużyny ('+teamN+')</label></aside><div>';
  let any=false;
- PH.forEach(([k,n])=>{const list=mine.filter(b=>b.faza===k).sort((a,b)=>conName(a.koncept).localeCompare(conName(b.koncept),'pl')||byOrd(a,b));
-  if(!list.length)return;any=true;curList.push(...list);
-  h+='<section class="phase"><div class="ph-h"><span class="dot" style="background:'+PHC[k]+'"></span><h2>'+n+'</h2><span class="cnt">'+list.length+'</span></div><div class="grid">'+list.map(b=>card(b,true)).join('')+'</div></section>';
+ PH.forEach(([k,n])=>{const list=mine.filter(b=>b.faza===k).sort((a,b)=>propLast(a,b)||conName(a.koncept).localeCompare(conName(b.koncept),'pl')||byOrd(a,b));
+  const rl=rulesP.filter(c=>c.faza===k).sort((a,b)=>propLast(a,b)||byOrd(a,b));
+  if(!list.length&&!rl.length)return;any=true;curList.push(...list);
+  h+='<section class="phase"><div class="ph-h"><span class="dot" style="background:'+PHC[k]+'"></span><h2>'+n+'</h2><span class="cnt">'+(list.length+rl.length)+'</span></div>'+(rl.length?'<div class="prules">'+rl.map(c=>ruleTile(c,false)).join('')+'</div>':'')+(list.length?'<div class="grid">'+list.map(b=>card(b,true)).join('')+'</div>':'')+'</section>';
  });
- if(!any)h+='<div class="concept"><p class="empty">Nie ma jeszcze zachowań z zaznaczoną pozycją '+p+' ('+esc(POSN[p])+'). Przy dodawaniu zachowania kliknij tę pozycję na boisku, a pojawi się tutaj automatycznie.</p><button class="pri" data-newpos="'+p+'">+ Zachowanie dla tej pozycji</button></div>';
+ if(!any)h+='<div class="concept"><p class="empty">Nie ma jeszcze zasad ani subzasad z zaznaczoną pozycją '+p+' ('+esc(POSN[p])+'). Przy dodawaniu kliknij tę pozycję na boisku, a pojawi się tutaj automatycznie.</p><button class="pri" data-newpos="'+p+'">+ Subzasada dla tej pozycji</button></div>';
  return h+'</div></div>';
 }
 
@@ -386,7 +430,7 @@ function openDet(id,mi){
   if(m&&(m.opis||m.start!==''&&m.start!=null))h+='<p class="hint">'+esc(m.opis||'')+(m.start!==''&&m.start!=null?' · fragment '+fmt(m.start)+(m.end?'–'+fmt(m.end):''):'')+'</p>';
   if(b.media.length>1)h+='<div class="mtabs">'+b.media.map((x,i)=>{const t=thumbOf(x);return '<button class="mtab" data-mi="'+i+'" aria-pressed="'+(i===detM)+'"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[x.typ])+'</div><span>'+esc(x.opis||TYPL[x.typ])+'</span></button>'}).join('')+'</div>';
  }
- h+='<div class="det-grid"><div><span class="badge '+b.rodzaj+'">'+(b.rodzaj==='o'?'Oczekiwane zachowanie':'Pomysł do sprawdzenia')+'</span><p class="det-txt" style="margin-top:8px">'+esc(b.tresc)+'</p>'
+ h+='<div class="det-grid"><div>'+lvBadge(b.poziom)+' <span class="badge '+b.rodzaj+'">'+(b.rodzaj==='o'?'Obowiązuje':'Propozycja')+'</span><p class="det-txt" style="margin-top:8px">'+esc(b.tresc)+'</p>'
   +(b.opis?'<p class="opis">'+esc(b.opis)+'</p>':'')+'</div><div class="mini-wrap">'+pitchSvg(b.pozycje,{big:true}).replace('pitch-big','pitch-big static')+'<p class="hint" style="text-align:center">'+(b.pozycje.length?esc(b.pozycje.map(p=>POSN[p]).join(', ')):'Cała drużyna')+'</p></div></div>'
   +'<div class="acts"><button class="pri" data-edit="'+esc(b.id)+'">Edytuj</button><button class="ghost" data-move="-1">↑ Wyżej</button><button class="ghost" data-move="1">↓ Niżej</button><span class="sp"></span><button class="ghost" data-close>Zamknij</button></div>';
  $('#det').innerHTML=h;$('#ovDet').hidden=false;
@@ -409,15 +453,18 @@ function mediaEd(list){return '<div class="f"><b style="font-size:14px">Wideo i 
 function syncMedia(form,d){if(!form||!d)return;form.querySelectorAll('[data-mo]').forEach(i=>d.media[+i.dataset.mo].opis=i.value);
  form.querySelectorAll('[data-ms]').forEach(i=>d.media[+i.dataset.ms].start=toSec(i.value));
  form.querySelectorAll('[data-me]').forEach(i=>d.media[+i.dataset.me].end=toSec(i.value))}
+function lvSeg(v){return '<div class="f"><b style="font-size:14px">Poziom</b><div class="lvseg">'+LV.map(([k,n,c])=>'<button type="button" data-lv="'+k+'" style="--lc:'+c+'" aria-pressed="'+(v===k)+'">'+n+'</button>').join('')+'</div></div>'}
+function rodzSeg(v){return '<div class="seg"><button type="button" class="o" data-rodz="o" aria-pressed="'+(v==='o')+'">Obowiązuje</button><button type="button" class="p" data-rodz="p" aria-pressed="'+(v==='p')+'">Propozycja</button></div>'}
+function posPick(sel){return '<div class="f"><b style="font-size:14px">Pozycje, których dotyczy</b><div class="picker"><div>'+pitchSvg(sel,{big:true})+'</div><div><div class="grp"><button type="button" data-grp="team">Cała drużyna</button>'+GROUPS.map(([n,ids])=>'<button type="button" data-grp="'+ids.join(',')+'">'+n+'</button>').join('')+'</div><p class="selnames">'+(sel.length?'Wybrane: '+esc(sel.map(p=>p+' '+POSN[p]).join(', ')):'Brak zaznaczenia = cała drużyna')+'</p><p class="hint">Kliknij zawodników na boisku. Wpis pojawi się automatycznie w widoku każdej zaznaczonej pozycji.</p></div></div></div>'}
 function renderEd(){const b=edDraft;
  const cons=conceptsOf(b.faza);
- $('#ed').innerHTML='<div class="dlg-h"><h2>'+(b._new?'Nowe zachowanie':'Edytuj zachowanie')+'</h2><button type="button" class="x" data-edclose aria-label="Zamknij">×</button></div>'
- +'<label class="f">Zachowanie (krótko, jak na tablicy)<textarea id="e_t" rows="2" required>'+esc(b.tresc)+'</textarea></label>'
- +'<div class="seg"><button type="button" class="o" data-rodz="o" aria-pressed="'+(b.rodzaj==='o')+'">Oczekiwane</button><button type="button" class="p" data-rodz="p" aria-pressed="'+(b.rodzaj==='p')+'">Pomysł</button></div>'
+ $('#ed').innerHTML='<div class="dlg-h"><h2>'+(b._new?'Nowa subzasada':'Edytuj subzasadę')+'</h2><button type="button" class="x" data-edclose aria-label="Zamknij">×</button></div>'
+ +'<label class="f">Subzasada (krótko, jak na tablicy)<textarea id="e_t" rows="2" required>'+esc(b.tresc)+'</textarea></label>'
+ +lvSeg(b.poziom)+rodzSeg(b.rodzaj)
  +'<div class="two"><label class="f">Faza<select id="e_f">'+PH.map(([k,n])=>'<option value="'+k+'"'+(k===b.faza?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
- +'<label class="f">Koncept<select id="e_c"><option value="">– bez konceptu –</option>'+cons.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===b.koncept?' selected':'')+'>'+esc(c.nazwa)+'</option>').join('')+'<option value="__new">+ Nowy koncept…</option></select></label></div>'
- +'<label class="f" id="e_nc_w" hidden>Nazwa nowego konceptu<input id="e_nc" placeholder="np. Pressing wysoki"></label>'
- +'<div class="f"><b style="font-size:14px">Pozycje, których dotyczy</b><div class="picker"><div>'+pitchSvg(b.pozycje,{big:true})+'</div><div><div class="grp"><button type="button" data-grp="team">Cała drużyna</button>'+GROUPS.map(([n,ids])=>'<button type="button" data-grp="'+ids.join(',')+'">'+n+'</button>').join('')+'</div><p class="selnames">'+(b.pozycje.length?'Wybrane: '+esc(b.pozycje.map(p=>p+' '+POSN[p]).join(', ')):'Brak zaznaczenia = zasada całej drużyny')+'</p><p class="hint">Kliknij zawodników na boisku. Zachowanie pojawi się automatycznie w widoku każdej zaznaczonej pozycji.</p></div></div></div>'
+ +'<label class="f">Zasada nadrzędna<select id="e_c"><option value="">– bez zasady –</option>'+cons.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===b.koncept?' selected':'')+'>'+esc(c.nazwa)+'</option>').join('')+'<option value="__new">+ Nowa zasada…</option></select></label></div>'
+ +'<label class="f" id="e_nc_w" hidden>Nazwa nowej zasady<input id="e_nc" placeholder="np. Pressing wysoki"></label>'
+ +posPick(b.pozycje)
  +'<label class="f">Opis, szczegóły, słowa kluczowe dla zawodników<textarea id="e_o" rows="3">'+esc(b.opis)+'</textarea></label>'
  +mediaEd(b.media)
  +'<div class="acts">'+(b._new?'':'<button type="button" class="ghost danger" data-edel>Usuń</button>')+'<span class="sp"></span><button type="button" class="ghost" data-edclose>Anuluj</button><button class="pri">Zapisz</button></div>';
@@ -425,10 +472,10 @@ function renderEd(){const b=edDraft;
 function syncDraft(){const b=edDraft;if(!b||!$('#e_t'))return;b.tresc=$('#e_t').value;b.opis=$('#e_o').value;b.faza=$('#e_f').value;const c=$('#e_c').value;b.koncept=c;b._nc=$('#e_nc').value;
  syncMedia($('#ed'),b);}
 function rerenderEd(){const nc=edDraft.koncept==='__new',ncv=edDraft._nc||'';renderEd();if(nc){$('#e_c').value='__new';$('#e_nc_w').hidden=false;$('#e_nc').value=ncv}}
-function saveEd(){syncDraft();const b=edDraft;b.tresc=b.tresc.trim();if(!b.tresc){toast('Wpisz treść zachowania');$('#e_t').focus();return}
+function saveEd(){syncDraft();const b=edDraft;b.tresc=b.tresc.trim();if(!b.tresc){toast('Wpisz treść subzasady');$('#e_t').focus();return}
  const ops=[];
- if(b.koncept==='__new'){const name=(b._nc||'').trim();if(!name){toast('Wpisz nazwę konceptu');$('#e_nc').focus();return}
-  const c={id:uid(),faza:b.faza,nazwa:name,kolejnosc:conceptsOf(b.faza).length};D.koncepty.push(c);ops.push({op:'upsert',table:'koncepty',row:rowC(c)});b.koncept=c.id}
+ if(b.koncept==='__new'){const name=(b._nc||'').trim();if(!name){toast('Wpisz nazwę zasady');$('#e_nc').focus();return}
+  const c={id:uid(),faza:b.faza,nazwa:name,kolejnosc:conceptsOf(b.faza).length,rodzaj:'o',poziom:b.poziom,pozycje:[],opis:'',media:[]};D.koncepty.push(c);ops.push({op:'upsert',table:'koncepty',row:rowC(c)});b.koncept=c.id}
  const old=D.zachowania.find(x=>x.id===b.id);
  if(!old||old.koncept!==b.koncept||old.faza!==b.faza)b.kolejnosc=Math.max(-1,...D.zachowania.filter(x=>x.faza===b.faza&&x.koncept===b.koncept&&x.id!==b.id).map(x=>x.kolejnosc))+1;
  const clean=normB(Object.assign({},b,{pozycje:b.pozycje,media:b.media}));
@@ -471,35 +518,36 @@ async function uploadFile(f){
 /* ---------- koncepty ---------- */
 let cDraft=null;
 function ctx(form){return form&&form.id==='cf'?{d:cDraft,sync:syncC,re:renderC}:{d:edDraft,sync:syncDraft,re:rerenderEd}}
-function openC(c){cDraft=JSON.parse(JSON.stringify(Object.assign({rodzaj:'o',opis:'',media:[]},c)));$('#ovDet').hidden=true;renderC();$('#ovC').hidden=false;if(!c.id)setTimeout(()=>$('#c_n').focus(),40)}
-function renderC(){const c=cDraft;$('#cf').innerHTML='<div class="dlg-h"><h2>'+(c.id?'Edytuj koncept':'Nowy koncept')+'</h2><button type="button" class="x" data-cclose aria-label="Zamknij">×</button></div>'
+function openC(c){cDraft=JSON.parse(JSON.stringify(Object.assign({rodzaj:'o',poziom:'dr',pozycje:[],opis:'',media:[]},c)));$('#ovDet').hidden=true;renderC();$('#ovC').hidden=false;if(!c.id)setTimeout(()=>$('#c_n').focus(),40)}
+function renderC(){const c=cDraft;$('#cf').innerHTML='<div class="dlg-h"><h2>'+(c.id?'Edytuj zasadę':'Nowa zasada')+'</h2><button type="button" class="x" data-cclose aria-label="Zamknij">×</button></div>'
  +'<label class="f">Nazwa<input id="c_n" value="'+esc(c.nazwa)+'" placeholder="np. Trigger: podanie do tyłu" required></label>'
- +'<div class="seg"><button type="button" class="o" data-rodz="o" aria-pressed="'+(c.rodzaj==='o')+'">Oczekiwane</button><button type="button" class="p" data-rodz="p" aria-pressed="'+(c.rodzaj==='p')+'">Pomysł</button></div>'
+ +lvSeg(c.poziom)+rodzSeg(c.rodzaj)
  +'<label class="f">Faza<select id="c_f">'+PH.map(([k,n])=>'<option value="'+k+'"'+(k===c.faza?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
- +'<label class="f">Opis konceptu<textarea id="c_o" rows="3" placeholder="Na czym polega, kiedy go używamy, kluczowe hasła">'+esc(c.opis)+'</textarea></label>'
+ +posPick(c.pozycje)
+ +'<label class="f">Opis zasady<textarea id="c_o" rows="3" placeholder="Na czym polega, kiedy go używamy, kluczowe hasła">'+esc(c.opis)+'</textarea></label>'
  +mediaEd(c.media)
  +(c.id?'<div class="acts"><button type="button" class="ghost" data-cmove="-1">↑ Wyżej</button><button type="button" class="ghost" data-cmove="1">↓ Niżej</button></div>':'')
- +'<div class="acts">'+(c.id?'<button type="button" class="ghost danger" data-cdel>Usuń koncept</button>':'')+'<span class="sp"></span><button type="button" class="ghost" data-cclose>Anuluj</button><button class="pri">Zapisz</button></div>'}
+ +'<div class="acts">'+(c.id?'<button type="button" class="ghost danger" data-cdel>Usuń zasadę</button>':'')+'<span class="sp"></span><button type="button" class="ghost" data-cclose>Anuluj</button><button class="pri">Zapisz</button></div>'}
 function syncC(){const c=cDraft;if(!c||!$('#c_n'))return;c.nazwa=$('#c_n').value;c.faza=$('#c_f').value;c.opis=$('#c_o').value;syncMedia($('#cf'),c)}
-function saveC(){syncC();const d=cDraft,n=d.nazwa.trim();if(!n){toast('Wpisz nazwę konceptu');return}const f=d.faza;const ops=[];
+function saveC(){syncC();const d=cDraft,n=d.nazwa.trim();if(!n){toast('Wpisz nazwę zasady');return}const f=d.faza;const ops=[];
  let c=D.koncepty.find(x=>x.id===d.id);
  if(!c){c={id:uid(),faza:f,nazwa:n,kolejnosc:conceptsOf(f).length};D.koncepty.push(c)}
  else{const moved=c.faza!==f;c.nazwa=n;c.faza=f;if(moved){c.kolejnosc=conceptsOf(f).length;D.zachowania.filter(b=>b.koncept===c.id).forEach(b=>{b.faza=f;ops.push({op:'upsert',table:'zachowania',row:rowB(b)})})}}
- c.nazwa=n;c.rodzaj=d.rodzaj;c.opis=d.opis;c.media=d.media;
+ c.nazwa=n;c.rodzaj=d.rodzaj;c.poziom=lvOk(d.poziom);c.pozycje=d.pozycje.slice();c.opis=d.opis;c.media=d.media;
  ops.unshift({op:'upsert',table:'koncepty',row:rowC(c)});queue(ops);$('#ovC').hidden=true;render();openCDet(c.id);toast('Zapisano')}
 function openCDet(id,mi){const c=D.koncepty.find(x=>x.id===id);if(!c)return;detId=null;const i=mi||0,m=c.media[i];
- const bs=D.zachowania.filter(b=>b.koncept===c.id).sort(byOrd),n=bs.length;
- let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[c.faza]+'"></span>'+esc(PHN[c.faza])+' · koncept</div></div><button class="x" data-close aria-label="Zamknij">×</button></div>';
+ const bs=D.zachowania.filter(b=>b.koncept===c.id).sort((a,b)=>propLast(a,b)||byOrd(a,b)),n=bs.length;
+ let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[c.faza]+'"></span>'+esc(PHN[c.faza])+' · zasada</div></div><button class="x" data-close aria-label="Zamknij">×</button></div>';
  if(c.media.length){h+='<div class="player">'+playerHtml(m)+'</div>'+(m&&m.typ==='drive'?'<p class="hint">Świeżo wgrany film Dysk przetwarza kilka minut. Nie odtwarza się? <a href="https://drive.google.com/file/d/'+m.fid+'/view" target="_blank" rel="noopener">Otwórz na Dysku ↗</a></p>':'');
   if(m&&(m.opis||m.start!==''&&m.start!=null))h+='<p class="hint">'+esc(m.opis||'')+(m.start!==''&&m.start!=null?' · fragment '+fmt(m.start)+(m.end?'–'+fmt(m.end):''):'')+'</p>';
   if(c.media.length>1)h+='<div class="mtabs">'+c.media.map((x,j)=>{const t=thumbOf(x);return '<button class="mtab" data-cmi="'+esc(c.id)+'|'+j+'" aria-pressed="'+(j===i)+'"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[x.typ])+'</div><span>'+esc(x.opis||TYPL[x.typ])+'</span></button>'}).join('')+'</div>'}
- h+='<div><span class="badge '+c.rodzaj+'">'+(c.rodzaj==='o'?'Oczekiwane':'Pomysł do sprawdzenia')+'</span><p class="det-txt" style="margin-top:8px">'+esc(c.nazwa)+'</p>'+(c.opis?'<p class="opis">'+esc(c.opis)+'</p>':'')+'</div>'
-  +'<div class="det-sec"><div class="c-h"><h3>Zachowania</h3><span class="cnt">'+n+'</span></div>'+(n?'<div class="grid">'+bs.map(b=>card(b,false)).join('')+'</div>':'<p class="empty">Brak zachowań – dodaj pierwsze przyciskiem „+ Zachowanie”.</p>')+'</div>'
-  +'<div class="acts"><button class="pri" data-editc="'+esc(c.id)+'">Edytuj koncept</button><button class="ghost" data-newb="'+c.faza+'|'+esc(c.id)+'">+ Zachowanie</button><span class="sp"></span><button class="ghost" data-close>Zamknij</button></div>';
+ h+='<div class="det-grid"><div>'+lvBadge(c.poziom)+' <span class="badge '+c.rodzaj+'">'+(c.rodzaj==='o'?'Obowiązuje':'Propozycja')+'</span><p class="det-txt" style="margin-top:8px">'+esc(c.nazwa)+'</p>'+(c.opis?'<p class="opis">'+esc(c.opis)+'</p>':'')+'</div><div class="mini-wrap">'+pitchSvg(c.pozycje,{big:true}).replace('pitch-big','pitch-big static')+'<p class="hint" style="text-align:center">'+(c.pozycje.length?esc(c.pozycje.map(x=>POSN[x]).join(', ')):'Cała drużyna')+'</p></div></div>'
+  +'<div class="det-sec"><div class="c-h"><h3>Subzasady</h3><span class="cnt">'+n+'</span></div>'+(n?'<div class="grid">'+bs.map(b=>card(b,false)).join('')+'</div>':'<p class="empty">Brak subzasad – dodaj pierwszą przyciskiem „+ Subzasada”.</p>')+'</div>'
+  +'<div class="acts"><button class="pri" data-editc="'+esc(c.id)+'">Edytuj zasadę</button><button class="ghost" data-newb="'+c.faza+'|'+esc(c.id)+'">+ Subzasada</button><span class="sp"></span><button class="ghost" data-close>Zamknij</button></div>';
  $('#det').innerHTML=h;$('#ovDet').hidden=false}
 function moveC(dir){const c=D.koncepty.find(x=>x.id===cDraft.id);if(!c)return;const sib=conceptsOf(c.faza);sib.forEach((x,i)=>x.kolejnosc=i);const i=sib.indexOf(c),j=i+dir;if(j<0||j>=sib.length)return;[sib[i].kolejnosc,sib[j].kolejnosc]=[sib[j].kolejnosc,sib[i].kolejnosc];queue(sib.map(x=>({op:'upsert',table:'koncepty',row:rowC(x)})));render();toast('Przesunięto')}
 function delC(){const c=D.koncepty.find(x=>x.id===cDraft.id);if(!c)return;const n=D.zachowania.filter(b=>b.koncept===c.id).length;
- if(!confirm(n?'Usunąć koncept „'+c.nazwa+'”? Jego '+n+' zachowań zostanie w grupie „Bez konceptu”.':'Usunąć koncept „'+c.nazwa+'”?'))return;
+ if(!confirm(n?'Usunąć zasadę „'+c.nazwa+'”? Jej '+n+' subzasad zostanie w grupie „Subzasady bez zasady”.':'Usunąć zasadę „'+c.nazwa+'”?'))return;
  const ops=[{op:'delete',table:'koncepty',id:c.id}];D.koncepty=D.koncepty.filter(x=>x!==c);
  D.zachowania.filter(b=>b.koncept===c.id).forEach(b=>{b.koncept='';ops.push({op:'upsert',table:'zachowania',row:rowB(b)})});
  queue(ops);$('#ovC').hidden=true;render()}
@@ -547,13 +595,16 @@ document.addEventListener('click',e=>{
  else if(d.phase){ui.phase=d.phase;saveUi();render()}
  else if(d.act==='settings')openS();
  else if(d.open)openDet(d.open);
- else if(d.newb){const [f,c]=d.newb.split('|');openEd({id:uid(),faza:f,koncept:c,rodzaj:'o',tresc:'',opis:'',pozycje:[],media:[],kolejnosc:0},true)}
- else if(d.newpos)openEd({id:uid(),faza:PH[0][0],koncept:'',rodzaj:'o',tresc:'',opis:'',pozycje:[d.newpos],media:[],kolejnosc:0},true);
+ else if(d.newb){const [f,c]=d.newb.split('|');const pc=D.koncepty.find(x=>x.id===c);openEd({id:uid(),faza:f,koncept:c,rodzaj:'o',poziom:pc?pc.poziom:'dr',tresc:'',opis:'',pozycje:[],media:[],kolejnosc:0},true)}
+ else if(d.newpos)openEd({id:uid(),faza:PH[0][0],koncept:'',rodzaj:'o',poziom:'po',tresc:'',opis:'',pozycje:[d.newpos],media:[],kolejnosc:0},true);
  else if(d.newc)openC({id:'',faza:d.newc,nazwa:''});
  else if(d.editc){const c=D.koncepty.find(x=>x.id===d.editc);if(c)openC(Object.assign({},c))}
  else if(d.pos!==undefined&&t.closest('#main')){ui.pos=d.pos;saveUi();render()}
- else if(d.pos!==undefined&&t.closest('#ed')){syncDraft();const p=edDraft.pozycje,i=p.indexOf(d.pos);i<0?p.push(d.pos):p.splice(i,1);rerenderEd()}
- else if(d.grp){syncDraft();if(d.grp==='team')edDraft.pozycje=[];else{const ids=d.grp.split(','),all=ids.every(x=>edDraft.pozycje.includes(x));edDraft.pozycje=all?edDraft.pozycje.filter(x=>!ids.includes(x)):[...new Set([...edDraft.pozycje,...ids])]}rerenderEd()}
+ else if(d.pos!==undefined&&t.closest('form')){const C=ctx(t.closest('form'));C.sync();const p=C.d.pozycje,i=p.indexOf(d.pos);i<0?p.push(d.pos):p.splice(i,1);C.re()}
+ else if(d.grp){const C=ctx(t.closest('form'));C.sync();const dd=C.d;if(d.grp==='team')dd.pozycje=[];else{const ids=d.grp.split(','),all=ids.every(x=>dd.pozycje.includes(x));dd.pozycje=all?dd.pozycje.filter(x=>!ids.includes(x)):[...new Set([...dd.pozycje,...ids])]}C.re()}
+ else if(d.lv){const C=ctx(t.closest('form'));C.sync();C.d.poziom=d.lv;C.re()}
+ else if(d.tog){ui.open[d.tog]=!ui.open[d.tog];saveUi();render()}
+ else if(d.lvf){ui.lv[d.lvf]=!ui.lv[d.lvf];if(!Object.values(ui.lv).some(Boolean))ui.lv[d.lvf]=true;saveUi();render()}
  else if(d.rodz){const C=ctx(t.closest('form'));C.sync();C.d.rodzaj=d.rodz;C.re()}
  else if(d.addurl!==undefined){const form=t.closest('form'),C=ctx(form),m=parseUrl(form.querySelector('.m-url').value);if(!m){toast('Wklej pełny link zaczynający się od https://');return}C.sync();m.opis='';if(m.start===undefined)m.start='';m.end='';C.d.media.push(m);C.re()}
  else if(d.upload!==undefined){upForm=t.closest('form').id;$('#fileIn').click()}
@@ -563,7 +614,7 @@ document.addEventListener('click',e=>{
  else if(d.orph)openOrph(d.orph);
  else if(d.cmi){const [id,i]=d.cmi.split('|');openCDet(id,+i)}
  else if(d.edclose!==undefined){$('#ovEd').hidden=true;edDraft=null}
- else if(d.edel!==undefined){if(!confirm('Usunąć to zachowanie?'))return;const id=edDraft.id;D.zachowania=D.zachowania.filter(x=>x.id!==id);queue([{op:'delete',table:'zachowania',id}]);$('#ovEd').hidden=true;edDraft=null;render();toast('Usunięto')}
+ else if(d.edel!==undefined){if(!confirm('Usunąć tę subzasadę?'))return;const id=edDraft.id;D.zachowania=D.zachowania.filter(x=>x.id!==id);queue([{op:'delete',table:'zachowania',id}]);$('#ovEd').hidden=true;edDraft=null;render();toast('Usunięto')}
  else if(d.edit){const b=D.zachowania.find(x=>x.id===d.edit);if(b)openEd(b,false)}
  else if(d.mi!==undefined)openDet(detId,+d.mi);
  else if(d.nav){const i=navList.findIndex(x=>x.id===detId)+ +d.nav;if(navList[i])openDet(navList[i].id)}
@@ -600,7 +651,7 @@ document.addEventListener('change',e=>{
 $('#q').addEventListener('input',e=>{q=e.target.value.trim().toLowerCase();render()});
 $('#ed').addEventListener('submit',e=>{e.preventDefault();saveEd()});
 $('#cf').addEventListener('submit',e=>{e.preventDefault();saveC()});
-$('#btnNew').onclick=()=>openEd({id:uid(),faza:ui.view==='fazy'&&ui.phase!=='all'?ui.phase:PH[0][0],koncept:'',rodzaj:'o',tresc:'',opis:'',pozycje:ui.view==='pozycje'?[ui.pos]:[],media:[],kolejnosc:0},true);
+$('#btnNew').onclick=()=>openC({id:'',faza:ui.view==='fazy'&&ui.phase!=='all'?ui.phase:PH[0][0],nazwa:'',pozycje:ui.view==='pozycje'?[ui.pos]:[]});
 $('#btnSet').onclick=openS;
 
 render();pull();
