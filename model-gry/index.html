@@ -368,7 +368,6 @@ const LV=[['dr','Drużynowa','#2f8a57'],['gr','Grupowa','#2b6cb0'],['po','Pozycy
 const LVN=Object.fromEntries(LV.map(l=>[l[0],l[1]])),LVC=Object.fromEntries(LV.map(l=>[l[0],l[2]]));
 const lvOk=v=>LVN[v]?v:'dr';
 const splitR=v=>String(v||'').split('|');
-const BUILD='20261215152132';
 const GKEY='AIzaSyCFZsQFUl-5_K0v7N-BAjwNdznDYqK5joE'; // klucz Google API (Drive API, ograniczony do tej strony) – filmy z Dysku grają w natywnym odtwarzaczu
 
 /* ---------- stan ---------- */
@@ -805,7 +804,7 @@ function boardSvg(m,cls){const v=boardVB(m),u=++drawUid;
  return '<svg class="'+(cls||'drw-svg')+'" viewBox="'+v.x+' '+v.y+' '+v.w+' '+v.h+'" preserveAspectRatio="xMidYMid meet">'+(m.typ==='rysunek'?pitchLines():'')+drawShapes(m.shapes||[],dS(m),u)+'</svg>'}
 const vsrc=s=>s.typ==='drive'?(GKEY?'https://www.googleapis.com/drive/v3/files/'+s.fid+'?alt=media&key='+GKEY:'https://drive.google.com/uc?export=download&id='+s.fid):s.url;
 function klatkaHtml(m){const ar=+m.ar||16/9;
- return '<div class="kl" style="aspect-ratio:'+ar+'"><video class="kv" data-t="'+(+m.t||0)+'" muted playsinline preload="auto" src="'+esc(vsrc(m.src)+'#t='+(+m.t||0))+'"></video>'+boardSvg(m,'kl-ov')+'<button type="button" class="kl-play" data-klplay>▶ Odtwórz od tej chwili</button></div>'}
+ return '<div class="kl" style="aspect-ratio:'+ar+'"><video class="kv" muted playsinline preload="auto" src="'+esc(vsrc(m.src)+'#t='+(+m.t||0))+'"></video>'+boardSvg(m,'kl-ov')+'<button type="button" class="kl-play" data-klplay>▶ Odtwórz od tej chwili</button></div>'}
 
 /* edytor */
 let DR=null;
@@ -818,10 +817,11 @@ function drawUI(){const m=DR.m,v=boardVB(m),fr=m.typ==='klatka';
  +'<span class="dr-sep"></span>'+DCOL.map(c=>'<button type="button" class="dr-c" data-drc="'+c+'" style="--c:'+c+'" aria-pressed="'+(DR.c===c)+'" aria-label="Kolor"></button>').join('')
  +'<span class="dr-sep"></span>'+(fr?'':'<button type="button" data-drform>4-1-4-1</button><button type="button" data-drpitch>'+(m.pitch==='half'?'Całe boisko':'Pół boiska')+'</button>')
  +'<button type="button" data-drundo>↶ Cofnij</button><button type="button" data-drclr>Wyczyść</button></div>'
- +'<div class="dr-stage"><div class="dr-box" style="aspect-ratio:'+v.w+'/'+v.h+'">'+(fr?'<video class="dr-vid" data-t="'+(+m.t||0)+'" muted playsinline preload="auto" src="'+esc(vsrc(m.src)+'#t='+(+m.t||0))+'"></video>':'')
+ +'<div class="dr-stage"><div class="dr-box" style="aspect-ratio:'+v.w+'/'+v.h+'">'+(fr?'<video class="dr-vid" muted playsinline preload="auto" src="'+esc(vsrc(m.src)+'#t='+(+m.t||0))+'"></video>':'')
  +'<svg id="dsv" viewBox="'+v.x+' '+v.y+' '+v.w+' '+v.h+'"></svg></div></div>'
  +'<div class="dr-bot"><input id="dr_o" placeholder="Podpis, np. ustawienie przy wyprowadzeniu" value="'+esc(m.opis||'')+'"></div>';
  $('#draw').hidden=false;drawRender();
+ const vid=$('#draw .dr-vid');if(vid){vid.addEventListener('loadeddata',()=>{try{vid.currentTime=+m.t||0}catch(e){}},{once:true})}
  bindDraw()}
 function drawRender(){const m=DR.m,v=boardVB(m);$('#dsv').innerHTML=(m.typ==='rysunek'?pitchLines():'')+drawShapes(DR.cur?m.shapes.concat([DR.cur]):m.shapes,dS(m),'e')}
 function dPt(e){const sv=$('#dsv'),p=sv.createSVGPoint();p.x=e.clientX;p.y=e.clientY;const q=p.matrixTransform(sv.getScreenCTM().inverse());return [Math.round(q.x),Math.round(q.y)]}
@@ -1014,9 +1014,6 @@ document.addEventListener('click',e=>{
  else if(d.simp!==undefined)$('#impIn').click();
  else if(d.spush!==undefined){if(confirm('Wysłać wszystkie zachowania i koncepty z tego urządzenia do arkusza (nadpisze wpisy o tych samych id)?'))pushAll()}
 });
-/* klatki: ustaw kadr i wymuś jego narysowanie (iPhone pokazuje czarny ekran, dopóki film nie ruszy) */
-document.addEventListener('loadedmetadata',e=>{const v=e.target;if(!v.matches||!v.matches('video.kv,video.dr-vid')||v.dataset.primed)return;v.dataset.primed='1';const t=+v.dataset.t||0;
- v.muted=true;const p=v.play();const stop=()=>{v.pause();try{v.currentTime=t}catch(x){}};if(p&&p.then)p.then(stop,stop);else stop()},true);
 document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const f=document.createElement('iframe');f.className='drv';f.src='https://drive.google.com/file/d/'+v.dataset.fid+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;v.replaceWith(f);fitDrv()},true);
 function fitDrv(){document.querySelectorAll('.player iframe.drv').forEach(f=>{const w=f.clientWidth;if(w)f.style.height=Math.round(w*9/16+60)+'px'})}
 window.addEventListener('resize',fitDrv);
@@ -1051,8 +1048,6 @@ $('#ovB').addEventListener('mousedown',e=>{if(e.target===e.currentTarget)e.curre
 if(PLAYER){$('.top h1').firstChild.textContent='Karta zawodnika'}
 
 render();pull();
-/* nowa wersja aplikacji: przeładuj automatycznie (raz) */
-(function(){if(location.protocol!=='https:')return;fetch(location.pathname+'?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){if(sessionStorage.getItem('mg-rl')===m[1]){toast('Jest nowa wersja – odśwież stronę');return}sessionStorage.setItem('mg-rl',m[1]);location.replace(location.pathname+'?nv='+m[1])}}).catch(()=>{})})();
 }
 </script>
 </body>
