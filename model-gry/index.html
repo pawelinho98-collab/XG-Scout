@@ -1016,10 +1016,11 @@ document.addEventListener('click',e=>{
  else if(d.simp!==undefined)$('#impIn').click();
  else if(d.spush!==undefined){if(confirm('Wysłać wszystkie zachowania i koncepty z tego urządzenia do arkusza (nadpisze wpisy o tych samych id)?'))pushAll()}
 });
+setInterval(()=>{document.querySelectorAll('video.dv').forEach(v=>{if(v.error||v.networkState===3){if(!v.dataset.wd){v.dataset.wd='1';v.dataset.retry='2';v.dispatchEvent(new Event('error'))}}})},2500);
 /* film z Dysku: przy błędzie najpierw ponów w odtwarzaczu telefonu, dopiero potem okienko Dysku */
 const DRVWHY={};
 document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const fid=v.dataset.fid,n=+(v.dataset.retry||0);
- if(n<2){v.dataset.retry=n+1;setTimeout(()=>{if(!v.isConnected)return;if(n===0)v.load();else{const t=(v.getAttribute('src').match(/#t=.*/)||[''])[0];v.setAttribute('src','https://drive.usercontent.google.com/download?id='+fid+'&export=download&confirm=t'+t);v.load()}},700);return}
+ if(n<2){v.dataset.retry=n+1;setTimeout(()=>{if(!v.isConnected)return;v.load()},700);return}
  const box=document.createElement('div');box.className='drvbox';
  const f=document.createElement('iframe');f.className='drv';f.src='https://drive.google.com/file/d/'+fid+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;
  const bar=document.createElement('div');bar.className='drvbar';bar.innerHTML='<span>Odtwarzacz telefonu nie wczytał filmu<span class="why"></span> – gra okienko Dysku.</span><button type="button" class="ghost sm" data-native="'+fid+'">Spróbuj ponownie</button>';
