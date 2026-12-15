@@ -463,7 +463,7 @@ function renderEd(){const b=edDraft;
  +'<label class="f">Subzasada (krótko, jak na tablicy)<textarea id="e_t" rows="2" required>'+esc(b.tresc)+'</textarea></label>'
  +lvSeg(b.poziom)+rodzSeg(b.rodzaj)
  +'<div class="two"><label class="f">Faza<select id="e_f">'+PH.map(([k,n])=>'<option value="'+k+'"'+(k===b.faza?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
- +'<label class="f">Zasada nadrzędna<select id="e_c"><option value="">– bez zasady –</option>'+cons.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===b.koncept?' selected':'')+'>'+esc(c.nazwa)+'</option>').join('')+'<option value="__new">+ Nowa zasada…</option></select></label></div>'
+ +'<label class="f">Zasada nadrzędna<select id="e_c"><option value="">– bez zasady –</option>'+cons.map(c=>'<option value="'+esc(c.id)+'"'+(c.id===b.koncept?' selected':'')+'>'+esc(c.nazwa)+'</option>').join('')+'<option value="__new">+ Nowa zasada…</option><option value="__promote"'+(b.koncept==='__promote'?' selected':'')+'>↑ Zrób z tego zasadę główną</option></select></label></div>'
  +'<label class="f" id="e_nc_w" hidden>Nazwa nowej zasady<input id="e_nc" placeholder="np. Pressing wysoki"></label>'
  +posPick(b.pozycje)
  +'<label class="f">Opis, szczegóły, słowa kluczowe dla zawodników<textarea id="e_o" rows="3">'+esc(b.opis)+'</textarea></label>'
@@ -475,6 +475,12 @@ function syncDraft(){const b=edDraft;if(!b||!$('#e_t'))return;b.tresc=$('#e_t').
 function rerenderEd(){const nc=edDraft.koncept==='__new',ncv=edDraft._nc||'';renderEd();if(nc){$('#e_c').value='__new';$('#e_nc_w').hidden=false;$('#e_nc').value=ncv}}
 function saveEd(){syncDraft();const b=edDraft;b.tresc=b.tresc.trim();if(!b.tresc){toast('Wpisz treść subzasady');$('#e_t').focus();return}
  const ops=[];
+ if(b.koncept==='__promote'){
+  const c=normC({id:b.id,faza:b.faza,nazwa:b.tresc,kolejnosc:conceptsOf(b.faza).length,rodzaj:b.rodzaj,poziom:b.poziom,pozycje:b.pozycje.slice(),opis:b.opis,media:b.media});
+  D.zachowania=D.zachowania.filter(x=>x.id!==b.id);D.koncepty.push(c);
+  if(!b._new)ops.push({op:'delete',table:'zachowania',id:b.id});
+  ops.unshift({op:'upsert',table:'koncepty',row:rowC(c)});
+  queue(ops);$('#ovEd').hidden=true;edDraft=null;render();openCDet(c.id);toast('Teraz to zasada główna');return}
  if(b.koncept==='__new'){const name=(b._nc||'').trim();if(!name){toast('Wpisz nazwę zasady');$('#e_nc').focus();return}
   const c={id:uid(),faza:b.faza,nazwa:name,kolejnosc:conceptsOf(b.faza).length,rodzaj:'o',poziom:b.poziom,pozycje:[],opis:'',media:[]};D.koncepty.push(c);ops.push({op:'upsert',table:'koncepty',row:rowC(c)});b.koncept=c.id}
  const old=D.zachowania.find(x=>x.id===b.id);
@@ -519,18 +525,35 @@ async function uploadFile(f){
 /* ---------- koncepty ---------- */
 let cDraft=null;
 function ctx(form){return form&&form.id==='cf'?{d:cDraft,sync:syncC,re:renderC}:{d:edDraft,sync:syncDraft,re:rerenderEd}}
-function openC(c){cDraft=JSON.parse(JSON.stringify(Object.assign({rodzaj:'o',poziom:'dr',pozycje:[],opis:'',media:[]},c)));$('#ovDet').hidden=true;renderC();$('#ovC').hidden=false;if(!c.id)setTimeout(()=>$('#c_n').focus(),40)}
+function openC(c){cDraft=JSON.parse(JSON.stringify(Object.assign({rodzaj:'o',poziom:'dr',pozycje:[],opis:'',media:[],_par:'',_pn:''},c)));$('#ovDet').hidden=true;renderC();$('#ovC').hidden=false;if(!c.id)setTimeout(()=>$('#c_n').focus(),40)}
 function renderC(){const c=cDraft;$('#cf').innerHTML='<div class="dlg-h"><h2>'+(c.id?'Edytuj zasadę':'Nowa zasada')+'</h2><button type="button" class="x" data-cclose aria-label="Zamknij">×</button></div>'
  +'<label class="f">Nazwa<input id="c_n" value="'+esc(c.nazwa)+'" placeholder="np. Trigger: podanie do tyłu" required></label>'
  +lvSeg(c.poziom)+rodzSeg(c.rodzaj)
- +'<label class="f">Faza<select id="c_f">'+PH.map(([k,n])=>'<option value="'+k+'"'+(k===c.faza?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+ +'<div class="two"><label class="f">Faza<select id="c_f">'+PH.map(([k,n])=>'<option value="'+k+'"'+(k===c.faza?' selected':'')+'>'+n+'</option>').join('')+'</select></label>'
+ +'<label class="f">Miejsce w modelu<select id="c_par"><option value="">Zasada główna</option>'+conceptsOf(c.faza).filter(x=>x.id!==c.id).map(x=>'<option value="'+esc(x.id)+'"'+(x.id===c._par?' selected':'')+'>Subzasada zasady: '+esc(x.nazwa)+'</option>').join('')+'<option value="__new"'+(c._par==='__new'?' selected':'')+'>+ Nowa zasada nadrzędna…</option></select></label></div>'
+ +'<label class="f" id="c_pn_w"'+(c._par==='__new'?'':' hidden')+'>Nazwa nowej zasady nadrzędnej<input id="c_pn" value="'+esc(c._pn||'')+'" placeholder="np. Pressing wysoki"></label>'
  +posPick(c.pozycje)
  +'<label class="f">Opis zasady<textarea id="c_o" rows="3" placeholder="Na czym polega, kiedy go używamy, kluczowe hasła">'+esc(c.opis)+'</textarea></label>'
  +mediaEd(c.media)
  +(c.id?'<div class="acts"><button type="button" class="ghost" data-cmove="-1">↑ Wyżej</button><button type="button" class="ghost" data-cmove="1">↓ Niżej</button></div>':'')
  +'<div class="acts">'+(c.id?'<button type="button" class="ghost danger" data-cdel>Usuń zasadę</button>':'')+'<span class="sp"></span><button type="button" class="ghost" data-cclose>Anuluj</button><button class="pri">Zapisz</button></div>'}
-function syncC(){const c=cDraft;if(!c||!$('#c_n'))return;c.nazwa=$('#c_n').value;c.faza=$('#c_f').value;c.opis=$('#c_o').value;syncMedia($('#cf'),c)}
+function syncC(){const c=cDraft;if(!c||!$('#c_n'))return;c.nazwa=$('#c_n').value;c.faza=$('#c_f').value;c._par=$('#c_par').value;c._pn=$('#c_pn').value;c.opis=$('#c_o').value;syncMedia($('#cf'),c)}
 function saveC(){syncC();const d=cDraft,n=d.nazwa.trim();if(!n){toast('Wpisz nazwę zasady');return}const f=d.faza;const ops=[];
+ if(d._par){
+  const old=D.koncepty.find(x=>x.id===d.id),kids=old?D.zachowania.filter(b=>b.koncept===old.id):[];
+  let par;
+  if(d._par==='__new'){const pn=(d._pn||'').trim();if(!pn){toast('Wpisz nazwę nowej zasady nadrzędnej');$('#c_pn').focus();return}
+   par=normC({id:uid(),faza:f,nazwa:pn,kolejnosc:old&&old.faza===f?old.kolejnosc:conceptsOf(f).length,rodzaj:d.rodzaj,poziom:d.poziom,pozycje:[],opis:'',media:[]});D.koncepty.push(par);ops.push({op:'upsert',table:'koncepty',row:rowC(par)})}
+  else par=D.koncepty.find(x=>x.id===d._par);
+  if(!par)return;
+  if(kids.length&&!confirm('„'+n+'” ma '+kids.length+' subzasad. Przejdą one razem z nią do zasady „'+par.nazwa+'”. Kontynuować?'))return;
+  let k=Math.max(-1,...D.zachowania.filter(x=>x.koncept===par.id).map(x=>x.kolejnosc))+1;
+  const b=normB({id:d.id||uid(),faza:par.faza,koncept:par.id,rodzaj:d.rodzaj,poziom:d.poziom,tresc:n,opis:d.opis,pozycje:d.pozycje.slice(),media:d.media,kolejnosc:k++});
+  kids.forEach(x=>{x.koncept=par.id;x.faza=par.faza;x.kolejnosc=k++;ops.push({op:'upsert',table:'zachowania',row:rowB(x)})});
+  if(old){D.koncepty=D.koncepty.filter(x=>x!==old);ops.push({op:'delete',table:'koncepty',id:old.id})}
+  D.zachowania.push(b);ops.push({op:'upsert',table:'zachowania',row:rowB(b)});
+  ui.open[par.id]=true;saveUi();
+  queue(ops);$('#ovC').hidden=true;render();openCDet(par.id);toast('Teraz to subzasada zasady „'+par.nazwa+'”');return}
  let c=D.koncepty.find(x=>x.id===d.id);
  if(!c){c={id:uid(),faza:f,nazwa:n,kolejnosc:conceptsOf(f).length};D.koncepty.push(c)}
  else{const moved=c.faza!==f;c.nazwa=n;c.faza=f;if(moved){c.kolejnosc=conceptsOf(f).length;D.zachowania.filter(b=>b.koncept===c.id).forEach(b=>{b.faza=f;ops.push({op:'upsert',table:'zachowania',row:rowB(b)})})}}
@@ -645,6 +668,8 @@ document.addEventListener('change',e=>{
  if(e.target.id==='fO'||e.target.id==='fP'){const k=e.target.id==='fO'?'o':'p',other=k==='o'?'p':'o';if(!e.target.checked&&!ui[other]){e.target.checked=true;return}ui[k]=e.target.checked;saveUi();render()}
  else if(e.target.id==='teamTg'){ui.team=e.target.checked;saveUi();render()}
  else if(e.target.id==='e_f'){syncDraft();edDraft.koncept='';rerenderEd()}
+ else if(e.target.id==='c_f'){syncC();cDraft._par='';renderC()}
+ else if(e.target.id==='c_par'){$('#c_pn_w').hidden=e.target.value!=='__new';if(e.target.value==='__new')$('#c_pn').focus()}
  else if(e.target.id==='e_c'){$('#e_nc_w').hidden=e.target.value!=='__new';if(e.target.value==='__new')$('#e_nc').focus()}
  else if(e.target.id==='fileIn'){const f=e.target.files[0];e.target.value='';if(f)uploadFile(f)}
  else if(e.target.id==='impIn'){const f=e.target.files[0];e.target.value='';if(!f)return;f.text().then(t=>{const j=JSON.parse(t);if(!confirm('Wczytać kopię ('+(j.zachowania||[]).length+' zachowań)? Zastąpi dane na tym urządzeniu'+(cfg.api?' i zostanie wysłana do arkusza.':'.')))return;setData(j);render();if(cfg.api)pushAll();toast('Wczytano kopię')}).catch(()=>toast('To nie jest plik kopii modelu gry'))}
