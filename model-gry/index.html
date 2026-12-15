@@ -874,9 +874,9 @@ function drawAction(d){
 
 const canFrame=m=>m&&((m.typ==='drive'&&!/^image\//.test(m.mime||''))||m.typ==='video');
 function mediaExtra(kind,id,i,m){if(PLOCK()||!m)return '';
- if(canFrame(m))return '<div class="frbar"><button class="ghost sm" data-frame="'+kind+'|'+esc(id)+'|'+i+'">✎ Rysuj na tej klatce</button><span class="hint" style="align-self:center">Zatrzymaj film w wybranym momencie i kliknij.</span></div>';
+ if(canFrame(m))return '<div class="frbar"><button class="ghost sm" data-frame="'+kind+'|'+esc(id)+'|'+i+'">✎ Rysuj na tej klatce</button><button class="ghost sm danger" data-drdel="'+kind+'|'+esc(id)+'|'+i+'">Usuń film</button><span class="hint" style="align-self:center">Zatrzymaj film w wybranym momencie i kliknij „Rysuj”.</span></div>';
  if(m.typ==='rysunek'||m.typ==='klatka')return '<div class="frbar"><button class="ghost sm" data-dredit="'+kind+'|'+esc(id)+'|'+i+'">✎ Edytuj rysunek</button><button class="ghost sm danger" data-drdel="'+kind+'|'+esc(id)+'|'+i+'">Usuń rysunek</button></div>';
- return ''}
+ return '<div class="frbar"><button class="ghost sm danger" data-drdel="'+kind+'|'+esc(id)+'|'+i+'">Usuń materiał</button></div>'}
 function entOf(kind,id){return kind==='c'?D.koncepty.find(x=>x.id===id):D.zachowania.find(x=>x.id===id)}
 function saveEntMedia(kind,id,fn){const e=entOf(kind,id);if(!e)return;const at=fn(e.media);
  queue([kind==='c'?{op:'upsert',table:'koncepty',row:rowC(e)}:{op:'upsert',table:'zachowania',row:rowB(e)}]);render();kind==='c'?openCDet(id,at):openDet(id,at);toast('Zapisano rysunek')}
@@ -981,7 +981,7 @@ document.addEventListener('click',e=>{
   if(!v||!m){toast('Ten film odtwarza się przez Dysk – rysowanie na klatce działa tylko w zwykłym odtwarzaczu');return}
   v.pause();const tt=Math.round((v.currentTime||0)*10)/10,ar=v.videoWidth&&v.videoHeight?Math.round(v.videoWidth/v.videoHeight*1000)/1000:16/9;
   openDraw({typ:'klatka',src:m.typ==='drive'?{typ:'drive',fid:m.fid}:{typ:'video',url:m.url},t:tt,ar,shapes:[],opis:(m.opis?m.opis+' – ':'')+'klatka '+fmt(Math.floor(tt))},nm=>saveEntMedia(k,id,med=>{med.splice(+i+1,0,nm);return +i+1}))}
- else if(d.drdel){const [k,id,i]=d.drdel.split('|'),e=entOf(k,id);if(!e||!confirm('Usunąć ten rysunek?'))return;saveEntMedia(k,id,med=>{med.splice(+i,1);return Math.max(0,Math.min(+i,med.length-1))});toast('Usunięto rysunek')}
+ else if(d.drdel){const [k,id,i]=d.drdel.split('|'),e=entOf(k,id);const mm=e&&e.media[+i];if(!mm||!confirm(mm.typ==='rysunek'||mm.typ==='klatka'?'Usunąć ten rysunek?':'Usunąć ten '+(isVid(mm)?'film':'materiał')+' z zasady?'+(mm.typ==='drive'?' Plik zostanie na Twoim Dysku – możesz go tam skasować, żeby zwolnić miejsce.':'')))return;saveEntMedia(k,id,med=>{med.splice(+i,1);return Math.max(0,Math.min(+i,med.length-1))});toast('Usunięto')}
  else if(d.dredit){const [k,id,i]=d.dredit.split('|'),e=entOf(k,id);if(!e)return;openDraw(e.media[+i],nm=>saveEntMedia(k,id,med=>{med[+i]=nm;return +i}))}
  else if(d.klplay!==undefined){const box=t.closest('.kl'),v=box.querySelector('video');box.classList.add('on');v.controls=true;v.muted=false;v.play().catch(()=>{})}
  else if(d.pcard){PLAYER=d.pcard;render();window.scrollTo(0,0)}
