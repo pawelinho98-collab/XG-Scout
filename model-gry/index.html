@@ -49,6 +49,20 @@ main{padding:14px max(4vw,14px) 60px;max-width:1500px;margin:0 auto}
 .dot{width:10px;height:10px;border-radius:50%;flex:none}
 .cnt{font-size:13px;font-weight:500;opacity:.75}
 .phase{margin:6px 0 26px}
+.board{display:flex;gap:12px;overflow-x:auto;align-items:flex-start;padding:2px 2px 14px;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+.col{flex:0 0 232px;background:color-mix(in srgb,var(--card) 55%,transparent);border:1px solid var(--line);border-radius:12px;padding:10px;scroll-snap-align:start;display:flex;flex-direction:column;max-height:calc(100vh - 150px)}
+.col-h{display:flex;gap:8px;align-items:center;margin:2px 2px 10px}
+.col-h h2{font-size:18px;flex:1;line-height:1.15}
+.col-b{display:grid;gap:8px;overflow-y:auto;align-content:start;padding:1px}
+.kc{text-align:left;border-radius:9px;padding:10px 11px;font-weight:600;font-size:15px;line-height:1.3;background:var(--card);border:1.5px solid var(--line);box-shadow:0 1px 2px rgba(0,0,0,.06);cursor:pointer}
+.kc:hover{border-color:var(--ob)}
+.kc.o{border-color:color-mix(in srgb,var(--ob) 55%,var(--line))}
+.kc.p{background:var(--p);border:1.5px dashed var(--pb)}
+.kc.bez{font-style:italic;font-weight:500;color:var(--mut)}
+.kc.add{background:none;border-style:dashed;color:var(--mut);font-weight:500;box-shadow:none}
+.det-sec{border-top:1px solid var(--line);padding-top:12px}
+.det-sec h3{font-size:22px}
+.back{background:none;border:0;padding:0 0 4px;color:var(--ob);font-weight:600;font-size:15px;cursor:pointer;text-align:left}
 .ph-h{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px}
 .ph-h h2{font-size:30px}
 .ph-h .dot{width:14px;height:14px}
@@ -139,7 +153,7 @@ label.f{display:grid;gap:5px;font-weight:600;font-size:14px}
 .setup{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-bottom:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
 .setup p{margin:0;flex:1 1 280px}
 code{background:var(--bg);padding:1px 5px;border-radius:5px;font-size:14px;overflow-wrap:anywhere}
-@media(max-width:760px){.poz{grid-template-columns:minmax(0,1fr)}.poz-side{position:static}.picker,.det-grid{grid-template-columns:minmax(0,1fr)}.det-grid .mini-wrap{max-width:160px}.two{grid-template-columns:minmax(0,1fr)}.dlg{padding:14px;border-radius:14px}.ov{padding:6px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bar{gap:6px;padding:6px 10px}.flt{order:3;flex-basis:100%;flex-wrap:nowrap}.tg{min-height:36px;padding:0 8px;font-size:14px}#q{flex:1;width:auto;min-height:36px}#btnNew{margin-left:auto;min-height:40px}.tab{min-height:38px;padding:0 12px}.c-body{padding:8px;gap:6px}.c-body p{font-size:14px}.c-body .mini{width:30px;height:40px}.c-meta{padding:0 8px 8px}.top{padding-bottom:10px}.top h1 small{font-size:13px}.concept{padding:10px}}
+@media(max-width:760px){.col{flex-basis:72vw;max-height:none}.board{margin:0 -14px;padding:2px 14px 14px;scroll-padding:0 14px}.poz{grid-template-columns:minmax(0,1fr)}.poz-side{position:static}.picker,.det-grid{grid-template-columns:minmax(0,1fr)}.det-grid .mini-wrap{max-width:160px}.two{grid-template-columns:minmax(0,1fr)}.dlg{padding:14px;border-radius:14px}.ov{padding:6px}.grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.bar{gap:6px;padding:6px 10px}.flt{order:3;flex-basis:100%;flex-wrap:nowrap}.tg{min-height:36px;padding:0 8px;font-size:14px}#q{flex:1;width:auto;min-height:36px}#btnNew{margin-left:auto;min-height:40px}.tab{min-height:38px;padding:0 12px}.c-body{padding:8px;gap:6px}.c-body p{font-size:14px}.c-body .mini{width:30px;height:40px}.c-meta{padding:0 8px 8px}.top{padding-bottom:10px}.top h1 small{font-size:13px}.concept{padding:10px}}
 @media(prefers-reduced-motion:reduce){.card{transition:none}}
 </style>
 </head>
@@ -198,7 +212,7 @@ let cfg=ls.get(LS.cfg,{api:'',key:''});
 let D=ls.get(LS.data,{zachowania:[],koncepty:[]});
 let Q=ls.get(LS.queue,[]);
 let ui=Object.assign({view:'fazy',phase:'all',pos:'6',team:false,o:true,p:true},ls.get(LS.ui,{}));
-let q='',busy=false,curList=[],edDraft=null;
+let q='',busy=false,curList=[],navList=[],edDraft=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
@@ -322,33 +336,25 @@ function render(){
  h+=ui.view==='pozycje'?viewPoz():viewFazy();
  $('#main').innerHTML=h;
 }
+function cVis(c){const vb=D.zachowania.some(b=>b.koncept===c.id&&matches(b));return vb||(ui[c.rodzaj]&&(!q||(c.nazwa+' '+c.opis).toLowerCase().includes(q)))}
 function viewFazy(){
- const counts=f=>D.zachowania.filter(b=>b.faza===f&&matches(b)).length;
- let h='<div class="chips"><button class="chip" data-phase="all" aria-pressed="'+(ui.phase==='all')+'">Wszystkie</button>'
-  +PH.map(([k,n,c])=>'<button class="chip" data-phase="'+k+'" aria-pressed="'+(ui.phase===k)+'"><span class="dot" style="background:'+PHC[k]+'"></span>'+n+' <span class="cnt">'+counts(k)+'</span></button>').join('')+'</div>';
- PH.filter(([k])=>ui.phase==='all'||ui.phase===k).forEach(([k,n])=>{
-  const bs=D.zachowania.filter(b=>b.faza===k);
-  const cons=conceptsOf(k);
-  let inner='';
-  const block=(c,list)=>{const vis=list.filter(matches).sort(byOrd);
-   if(!vis.length&&c&&(!ui[c.rodzaj]||(q&&!(c.nazwa+' '+c.opis).toLowerCase().includes(q))))return '';
-   if(!vis.length&&!c)return '';
-   curList.push(...vis);
-   const m=c&&c.media[0],th=thumbOf(m);
-   return '<section class="concept'+(c?' '+c.rodzaj:'')+'"><div class="c-h">'
-    +(m?'<button class="c-thumb" data-openc="'+esc(c.id)+'" aria-label="Pokaż materiały"'+bgStyle(th)+'>'+(isVid(m)?'<span class="play"></span>':(th?'':TYPL[m.typ]))+(c.media.length>1?'<span class="n">'+c.media.length+'</span>':'')+'</button>':'')
-    +'<'+(c?'button class="c-title" data-openc="'+esc(c.id)+'"':'div class="c-title"')+'><h3>'+esc(c?c.nazwa:'Bez konceptu')+'</h3>'+(c&&c.rodzaj==='p'?'<span class="badge p">Pomysł</span>':'')+(c&&c.opis?'<span class="c-op">'+esc(c.opis)+'</span>':'')+'</'+(c?'button':'div')+'><span class="cnt">'+vis.length+'</span>'
-    +(c?'<button class="ghost sm" data-editc="'+esc(c.id)+'" aria-label="Edytuj koncept">Edytuj</button>':'')
-    +'<button class="pri sm" data-newb="'+k+'|'+esc(c?c.id:'')+'">+ Zachowanie</button></div>'
-    +(vis.length?'<div class="grid">'+vis.map(b=>card(b,false)).join('')+'</div>':'<div class="empty">Brak zachowań – dodaj pierwsze.</div>')+'</section>'};
-  cons.forEach(c=>inner+=block(c,bs.filter(b=>b.koncept===c.id)));
-  const orphans=bs.filter(b=>!cons.some(c=>c.id===b.koncept));
-  if(orphans.length)inner+=block(null,orphans);
-  h+='<section class="phase"><div class="ph-h"><span class="dot" style="background:'+PHC[k]+'"></span><h2>'+n+'</h2><span class="cnt">'+bs.length+' zachowań</span></div>'
-   +inner+'<button class="add-c" data-newc="'+k+'">+ Nowy koncept w fazie „'+n+'”</button></section>';
+ let h='<div class="board">';
+ PH.forEach(([k,n])=>{
+  const cons=conceptsOf(k).filter(cVis);
+  const orph=D.zachowania.filter(b=>b.faza===k&&!D.koncepty.some(x=>x.id===b.koncept)&&matches(b));
+  h+='<section class="col"><div class="col-h"><span class="dot" style="background:'+PHC[k]+'"></span><h2>'+n+'</h2><span class="cnt">'+cons.length+'</span></div><div class="col-b">'
+   +cons.map(c=>'<button class="kc '+c.rodzaj+'" data-openc="'+esc(c.id)+'">'+esc(c.nazwa)+'</button>').join('')
+   +(orph.length?'<button class="kc bez" data-orph="'+k+'">Bez konceptu ('+orph.length+')</button>':'')
+   +'<button class="kc add" data-newc="'+k+'">+ Nowy koncept</button>'
+   +'</div></section>';
  });
- return h;
+ return h+'</div>';
 }
+function openOrph(k){const bs=D.zachowania.filter(b=>b.faza===k&&!D.koncepty.some(x=>x.id===b.koncept)).sort(byOrd);
+ $('#det').innerHTML='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[k]+'"></span>'+esc(PHN[k])+'</div><h2 style="margin-top:6px">Zachowania bez konceptu</h2></div><button class="x" data-close aria-label="Zamknij">×</button></div>'
+  +(bs.length?'<div class="grid">'+bs.map(b=>card(b,false)).join('')+'</div>':'<p class="empty">Brak.</p>')
+  +'<div class="acts"><span class="sp"></span><button class="ghost" data-close>Zamknij</button></div>';
+ $('#ovDet').hidden=false}
 function viewPoz(){
  const p=ui.pos;
  const mine=D.zachowania.filter(b=>(b.pozycje.includes(p)||(ui.team&&!b.pozycje.length))&&matches(b));
@@ -370,9 +376,11 @@ let detId=null,detM=0;
 function openDet(id,mi){
  const b=D.zachowania.find(x=>x.id===id);if(!b)return;detId=id;detM=mi||0;
  const m=b.media[detM];
- const idx=curList.findIndex(x=>x.id===id);
- let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[b.faza]+'"></span>'+esc(PHN[b.faza])+(b.koncept?' · '+esc(conName(b.koncept)):'')+'</div></div>'
-  +(idx>0?'<button class="x" data-nav="-1" aria-label="Poprzednie">‹</button>':'')+(idx>-1&&idx<curList.length-1?'<button class="x" data-nav="1" aria-label="Następne">›</button>':'')
+ const hasC=b.koncept&&D.koncepty.some(x=>x.id===b.koncept);
+ navList=(hasC&&ui.view==='fazy')?D.zachowania.filter(x=>x.koncept===b.koncept).sort(byOrd):curList;
+ const idx=navList.findIndex(x=>x.id===id);
+ let h='<div class="dlg-h"><div style="flex:1">'+(hasC?'<button class="back" data-openc="'+esc(b.koncept)+'">‹ '+esc(conName(b.koncept))+'</button>':'')+'<div class="crumb"><span class="dot" style="background:'+PHC[b.faza]+'"></span>'+esc(PHN[b.faza])+'</div></div>'
+  +(idx>0?'<button class="x" data-nav="-1" aria-label="Poprzednie">‹</button>':'')+(idx>-1&&idx<navList.length-1?'<button class="x" data-nav="1" aria-label="Następne">›</button>':'')
   +'<button class="x" data-close aria-label="Zamknij">×</button></div>';
  if(b.media.length){h+='<div class="player">'+playerHtml(m)+'</div>'+(m&&m.typ==='drive'?'<p class="hint">Świeżo wgrany film Dysk przetwarza kilka minut. Nie odtwarza się? <a href="https://drive.google.com/file/d/'+m.fid+'/view" target="_blank" rel="noopener">Otwórz na Dysku ↗</a></p>':'');
   if(m&&(m.opis||m.start!==''&&m.start!=null))h+='<p class="hint">'+esc(m.opis||'')+(m.start!==''&&m.start!=null?' · fragment '+fmt(m.start)+(m.end?'–'+fmt(m.end):''):'')+'</p>';
@@ -478,14 +486,15 @@ function saveC(){syncC();const d=cDraft,n=d.nazwa.trim();if(!n){toast('Wpisz naz
  if(!c){c={id:uid(),faza:f,nazwa:n,kolejnosc:conceptsOf(f).length};D.koncepty.push(c)}
  else{const moved=c.faza!==f;c.nazwa=n;c.faza=f;if(moved){c.kolejnosc=conceptsOf(f).length;D.zachowania.filter(b=>b.koncept===c.id).forEach(b=>{b.faza=f;ops.push({op:'upsert',table:'zachowania',row:rowB(b)})})}}
  c.nazwa=n;c.rodzaj=d.rodzaj;c.opis=d.opis;c.media=d.media;
- ops.unshift({op:'upsert',table:'koncepty',row:rowC(c)});queue(ops);$('#ovC').hidden=true;render();toast('Zapisano')}
+ ops.unshift({op:'upsert',table:'koncepty',row:rowC(c)});queue(ops);$('#ovC').hidden=true;render();openCDet(c.id);toast('Zapisano')}
 function openCDet(id,mi){const c=D.koncepty.find(x=>x.id===id);if(!c)return;detId=null;const i=mi||0,m=c.media[i];
- const n=D.zachowania.filter(b=>b.koncept===c.id).length;
+ const bs=D.zachowania.filter(b=>b.koncept===c.id).sort(byOrd),n=bs.length;
  let h='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[c.faza]+'"></span>'+esc(PHN[c.faza])+' · koncept</div></div><button class="x" data-close aria-label="Zamknij">×</button></div>';
  if(c.media.length){h+='<div class="player">'+playerHtml(m)+'</div>'+(m&&m.typ==='drive'?'<p class="hint">Świeżo wgrany film Dysk przetwarza kilka minut. Nie odtwarza się? <a href="https://drive.google.com/file/d/'+m.fid+'/view" target="_blank" rel="noopener">Otwórz na Dysku ↗</a></p>':'');
   if(m&&(m.opis||m.start!==''&&m.start!=null))h+='<p class="hint">'+esc(m.opis||'')+(m.start!==''&&m.start!=null?' · fragment '+fmt(m.start)+(m.end?'–'+fmt(m.end):''):'')+'</p>';
   if(c.media.length>1)h+='<div class="mtabs">'+c.media.map((x,j)=>{const t=thumbOf(x);return '<button class="mtab" data-cmi="'+esc(c.id)+'|'+j+'" aria-pressed="'+(j===i)+'"><div class="mt"'+bgStyle(t)+'>'+(t?'':TYPL[x.typ])+'</div><span>'+esc(x.opis||TYPL[x.typ])+'</span></button>'}).join('')+'</div>'}
- h+='<div><span class="badge '+c.rodzaj+'">'+(c.rodzaj==='o'?'Oczekiwane':'Pomysł do sprawdzenia')+'</span><p class="det-txt" style="margin-top:8px">'+esc(c.nazwa)+'</p>'+(c.opis?'<p class="opis">'+esc(c.opis)+'</p>':'')+'<p class="hint">'+n+' zachowań w tym koncepcie</p></div>'
+ h+='<div><span class="badge '+c.rodzaj+'">'+(c.rodzaj==='o'?'Oczekiwane':'Pomysł do sprawdzenia')+'</span><p class="det-txt" style="margin-top:8px">'+esc(c.nazwa)+'</p>'+(c.opis?'<p class="opis">'+esc(c.opis)+'</p>':'')+'</div>'
+  +'<div class="det-sec"><div class="c-h"><h3>Zachowania</h3><span class="cnt">'+n+'</span></div>'+(n?'<div class="grid">'+bs.map(b=>card(b,false)).join('')+'</div>':'<p class="empty">Brak zachowań – dodaj pierwsze przyciskiem „+ Zachowanie”.</p>')+'</div>'
   +'<div class="acts"><button class="pri" data-editc="'+esc(c.id)+'">Edytuj koncept</button><button class="ghost" data-newb="'+c.faza+'|'+esc(c.id)+'">+ Zachowanie</button><span class="sp"></span><button class="ghost" data-close>Zamknij</button></div>';
  $('#det').innerHTML=h;$('#ovDet').hidden=false}
 function moveC(dir){const c=D.koncepty.find(x=>x.id===cDraft.id);if(!c)return;const sib=conceptsOf(c.faza);sib.forEach((x,i)=>x.kolejnosc=i);const i=sib.indexOf(c),j=i+dir;if(j<0||j>=sib.length)return;[sib[i].kolejnosc,sib[j].kolejnosc]=[sib[j].kolejnosc,sib[i].kolejnosc];queue(sib.map(x=>({op:'upsert',table:'koncepty',row:rowC(x)})));render();toast('Przesunięto')}
@@ -551,12 +560,13 @@ document.addEventListener('click',e=>{
  else if(d.mdel){const C=ctx(t.closest('form'));C.sync();C.d.media.splice(+d.mdel,1);C.re()}
  else if(d.mup){const C=ctx(t.closest('form'));C.sync();const i=+d.mup,m=C.d.media;[m[i-1],m[i]]=[m[i],m[i-1]];C.re()}
  else if(d.openc)openCDet(d.openc);
+ else if(d.orph)openOrph(d.orph);
  else if(d.cmi){const [id,i]=d.cmi.split('|');openCDet(id,+i)}
  else if(d.edclose!==undefined){$('#ovEd').hidden=true;edDraft=null}
  else if(d.edel!==undefined){if(!confirm('Usunąć to zachowanie?'))return;const id=edDraft.id;D.zachowania=D.zachowania.filter(x=>x.id!==id);queue([{op:'delete',table:'zachowania',id}]);$('#ovEd').hidden=true;edDraft=null;render();toast('Usunięto')}
  else if(d.edit){const b=D.zachowania.find(x=>x.id===d.edit);if(b)openEd(b,false)}
  else if(d.mi!==undefined)openDet(detId,+d.mi);
- else if(d.nav){const i=curList.findIndex(x=>x.id===detId)+ +d.nav;if(curList[i])openDet(curList[i].id)}
+ else if(d.nav){const i=navList.findIndex(x=>x.id===detId)+ +d.nav;if(navList[i])openDet(navList[i].id)}
  else if(d.move)moveB(+d.move);
  else if(d.close!==undefined){$('#ovDet').hidden=true;$('#det').innerHTML=''}
  else if(d.cclose!==undefined)$('#ovC').hidden=true;
@@ -576,7 +586,7 @@ window.addEventListener('resize',fitDrv);
 document.addEventListener('keydown',e=>{
  if(e.key==='Escape'){for(const id of ['#ovEd','#ovC','#ovS','#ovDet'])if(!$(id).hidden){$(id).hidden=true;if(id==='#ovDet')$('#det').innerHTML='';break}}
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-pos]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
- if(!$('#ovDet').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!e.target.matches('input,textarea')){const i=curList.findIndex(x=>x.id===detId)+(e.key==='ArrowRight'?1:-1);if(curList[i])openDet(curList[i].id)}
+ if(!$('#ovDet').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!e.target.matches('input,textarea')){const i=navList.findIndex(x=>x.id===detId)+(e.key==='ArrowRight'?1:-1);if(navList[i])openDet(navList[i].id)}
 });
 for(const id of ['#ovDet','#ovEd','#ovC','#ovS'])$(id).addEventListener('mousedown',e=>{if(e.target===e.currentTarget){e.currentTarget.hidden=true;if(id==='#ovDet')$('#det').innerHTML=''}});
 document.addEventListener('change',e=>{
