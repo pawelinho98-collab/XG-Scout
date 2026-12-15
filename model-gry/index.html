@@ -369,6 +369,7 @@ const LV=[['dr','Drużynowa','#2f8a57'],['gr','Grupowa','#2b6cb0'],['po','Pozycy
 const LVN=Object.fromEntries(LV.map(l=>[l[0],l[1]])),LVC=Object.fromEntries(LV.map(l=>[l[0],l[2]]));
 const lvOk=v=>LVN[v]?v:'dr';
 const splitR=v=>String(v||'').split('|');
+const BUILD='202612151546';
 const GKEY='AIzaSyCFZsQFUl-5_K0v7N-BAjwNdznDYqK5joE'; // klucz Google API (Drive API, ograniczony do tej strony) – filmy z Dysku grają w natywnym odtwarzaczu
 
 /* ---------- stan ---------- */
@@ -745,6 +746,8 @@ function openS(){
  +'<label class="f">Klucz<input id="s_key" value="'+esc(cfg.key)+'" placeholder="hasło ustawione w skrypcie"></label>'
  +'<div class="acts"><button class="pri" data-sconnect>Połącz i sprawdź</button>'+(cfg.api?'<button class="ghost" data-sdisc>Odłącz</button>':'')+'<span id="s_msg" class="hint"></span></div>'
  +(cfg.api?'<div class="f"><b style="font-size:14px">Link dla sztabu</b><p class="hint">Kto otworzy ten link, ten ma podłączony arkusz i może edytować. Wysyłaj tylko osobom ze sztabu.</p><div class="acts"><input readonly value="'+esc(share)+'" style="flex:1;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--bg);font-size:14px"><button class="ghost" data-scopy="'+esc(share)+'">Kopiuj</button></div></div>':'')
+ +'<div class="f"><b style="font-size:14px">Test filmów z Dysku</b><div class="acts"><button class="ghost" data-vtest>Sprawdź odtwarzanie</button></div><pre id="vtest" class="hint" style="white-space:pre-wrap;margin:0"></pre></div>'
+ +'<p class="hint">Wersja aplikacji: '+BUILD+'</p>'
  +'<div class="f"><b style="font-size:14px">Kopia zapasowa</b><div class="acts"><button class="ghost" data-sexp>Pobierz kopię (.json)</button><button class="ghost" data-simp>Wczytaj kopię</button>'+(cfg.api&&D.zachowania.length?'<button class="ghost" data-spush>Wyślij wszystko do arkusza</button>':'')+'</div></div>'
  +'<p class="hint">Na telefonie: menu przeglądarki → „Dodaj do ekranu głównego”, a aplikacja otworzy się jak zwykła apka.</p>';
  $('#ovS').hidden=false}
@@ -976,6 +979,7 @@ document.addEventListener('click',e=>{
  else if(d.mdel){const C=ctx(t.closest('form'));C.sync();C.d.media.splice(+d.mdel,1);C.re()}
  else if(d.mup){const C=ctx(t.closest('form'));C.sync();const i=+d.mup,m=C.d.media;[m[i-1],m[i]]=[m[i],m[i-1]];C.re()}
  else if(d.openc)openCDet(d.openc);
+ else if(d.vtest!==undefined)videoTest();
  else if(d.native){const box=t.closest('.drvbox');if(box){box.outerHTML='<video class="dv" data-fid="'+d.native+'" controls playsinline autoplay preload="metadata" src="https://www.googleapis.com/drive/v3/files/'+d.native+'?alt=media&key='+GKEY+'"></video>'}}
  else if(d.drnew!==undefined){const form=t.closest('form'),C=ctx(form);C.sync();openDraw({typ:'rysunek',pitch:'full',shapes:[],opis:''},m=>{C.d.media.push(m);C.re();toast('Dodano rysunek – pamiętaj kliknąć Zapisz')})}
  else if(d.mdraw){const form=t.closest('form'),C=ctx(form);C.sync();const i=+d.mdraw;openDraw(C.d.media[i],m=>{C.d.media[i]=m;C.re()})}
@@ -1016,7 +1020,17 @@ document.addEventListener('click',e=>{
  else if(d.simp!==undefined)$('#impIn').click();
  else if(d.spush!==undefined){if(confirm('Wysłać wszystkie zachowania i koncepty z tego urządzenia do arkusza (nadpisze wpisy o tych samych id)?'))pushAll()}
 });
-setInterval(()=>{document.querySelectorAll('video.dv').forEach(v=>{if(v.error||v.networkState===3){if(!v.dataset.wd){v.dataset.wd='1';v.dataset.retry='2';v.dispatchEvent(new Event('error'))}}})},2500);
+setInterval(()=>{const now=Date.now();document.querySelectorAll('video.dv').forEach(v=>{if(!v.dataset.born)v.dataset.born=now;if(v.error||v.networkState===3||(v.readyState===0&&now-v.dataset.born>9000)){if(!v.dataset.wd){v.dataset.wd='1';v.dataset.retry='2';v.dispatchEvent(new Event('error'))}}})},2500);
+async function videoTest(){const out=$('#vtest'),log=s=>{out.textContent+=s+'\n'};out.textContent='';
+ const all=[...D.koncepty,...D.zachowania].flatMap(x=>x.media).filter(m=>m.typ==='drive'&&!/^image\//.test(m.mime||''));
+ log('Wersja '+BUILD+' · filmów z Dysku: '+all.length+' · '+navigator.userAgent.replace(/^.*?\((.*?)\).*$/,'$1'));
+ for(const m of all.slice(0,3)){const u='https://www.googleapis.com/drive/v3/files/'+m.fid+'?alt=media&key='+GKEY;
+  try{const r=await fetch(u,{headers:{Range:'bytes=0-1'}});let t='';if(!r.ok){try{const j=await r.json();t=(j.error&&j.error.errors&&j.error.errors[0]&&j.error.errors[0].reason)||'';t+=' '+((j.error&&j.error.message)||'')}catch(e){}}
+   log((m.opis||m.fid).slice(0,30)+': '+r.status+' '+(r.headers.get('content-type')||'')+(t?' → '+t:''))}
+  catch(e){log((m.opis||m.fid).slice(0,30)+': brak odpowiedzi ('+e.message+')')}}
+ const v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';
+ if(all[0]){await new Promise(res=>{let fin=0;const done=s=>{if(fin++)return;log('Odtwarzacz: '+s);res()};v.onloadedmetadata=()=>done('OK, '+v.videoWidth+'x'+v.videoHeight+', '+Math.round(v.duration)+' s');v.onerror=()=>done('błąd '+(v.error&&v.error.code)+' '+((v.error&&v.error.message)||''));setTimeout(()=>done('brak reakcji po 10 s (stan '+v.readyState+'/'+v.networkState+')'),10000);v.src='https://www.googleapis.com/drive/v3/files/'+all[0].fid+'?alt=media&key='+GKEY;v.load()})}
+}
 /* film z Dysku: przy błędzie najpierw ponów w odtwarzaczu telefonu, dopiero potem okienko Dysku */
 const DRVWHY={};
 document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const fid=v.dataset.fid,n=+(v.dataset.retry||0);
@@ -1061,6 +1075,7 @@ $('#ovB').addEventListener('mousedown',e=>{if(e.target===e.currentTarget)e.curre
 if(PLAYER){$('.top h1').firstChild.textContent='Karta zawodnika'}
 
 render();pull();
+(function(){if(location.protocol!=='https:')return;fetch(location.pathname+'?nv='+Date.now(),{cache:'no-store'}).then(r=>r.text()).then(t=>{const m=t.match(/const BUILD='(\d+)'/);if(m&&m[1]!==BUILD){if(sessionStorage.getItem('mg-rl')===m[1])return;sessionStorage.setItem('mg-rl',m[1]);location.replace(location.pathname+'?nv='+m[1])}}).catch(()=>{})})();
 }
 </script>
 </body>
