@@ -818,7 +818,7 @@ function drawUI(){const m=DR.m,v=boardVB(m),fr=m.typ==='klatka';
  +'<span class="dr-sep"></span>'+DCOL.map(c=>'<button type="button" class="dr-c" data-drc="'+c+'" style="--c:'+c+'" aria-pressed="'+(DR.c===c)+'" aria-label="Kolor"></button>').join('')
  +'<span class="dr-sep"></span>'+(fr?'':'<button type="button" data-drform>4-1-4-1</button><button type="button" data-drpitch>'+(m.pitch==='half'?'Całe boisko':'Pół boiska')+'</button>')
  +'<button type="button" data-drundo>↶ Cofnij</button><button type="button" data-drclr>Wyczyść</button></div>'
- +'<div class="dr-stage"><div class="dr-box" style="aspect-ratio:'+v.w+'/'+v.h+'">'+(fr?'<video class="dr-vid" muted playsinline preload="auto" src="'+esc(vsrc(m.src)+'#t='+(+m.t||0))+'"></video>':'')
+ +'<div class="dr-stage"><div class="dr-box" style="aspect-ratio:'+v.w+'/'+v.h+'">'+(fr?'<video class="dr-vid" muted playsinline preload="metadata" src="'+esc(vsrc(m.src)+'#t='+(+m.t||0))+'"></video>':'')
  +'<svg id="dsv" viewBox="'+v.x+' '+v.y+' '+v.w+' '+v.h+'"></svg></div></div>'
  +'<div class="dr-bot"><input id="dr_o" placeholder="Podpis, np. ustawienie przy wyprowadzeniu" value="'+esc(m.opis||'')+'"></div>';
  $('#draw').hidden=false;drawRender();
@@ -1019,7 +1019,7 @@ document.addEventListener('click',e=>{
 /* film z Dysku: przy błędzie najpierw ponów w odtwarzaczu telefonu, dopiero potem okienko Dysku */
 const DRVWHY={};
 document.addEventListener('error',e=>{const v=e.target;if(!v||!v.matches||!v.matches('video.dv'))return;const fid=v.dataset.fid,n=+(v.dataset.retry||0);
- if(n<2){v.dataset.retry=n+1;setTimeout(()=>{if(!v.isConnected)return;v.load()},800*(n+1));return}
+ if(n<2){v.dataset.retry=n+1;setTimeout(()=>{if(!v.isConnected)return;if(n===0)v.load();else{const t=(v.getAttribute('src').match(/#t=.*/)||[''])[0];v.setAttribute('src','https://drive.usercontent.google.com/download?id='+fid+'&export=download&confirm=t'+t);v.load()}},700);return}
  const box=document.createElement('div');box.className='drvbox';
  const f=document.createElement('iframe');f.className='drv';f.src='https://drive.google.com/file/d/'+fid+'/preview';f.allow='autoplay; fullscreen';f.allowFullscreen=true;
  const bar=document.createElement('div');bar.className='drvbar';bar.innerHTML='<span>Odtwarzacz telefonu nie wczytał filmu<span class="why"></span> – gra okienko Dysku.</span><button type="button" class="ghost sm" data-native="'+fid+'">Spróbuj ponownie</button>';
