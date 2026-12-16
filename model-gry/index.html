@@ -250,6 +250,14 @@ body{background:#fbfbfa repeating-linear-gradient(90deg,transparent 0 70px,rgba(
 .dr-bot{padding:10px 12px calc(10px + env(safe-area-inset-bottom))}
 .dr-bot input{width:100%;min-height:44px;border-radius:9px;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.06);color:#fff;padding:0 12px;font-size:16px}
 @media(orientation:portrait){.dr-box{height:auto;width:100%}}
+.fzl{display:grid;gap:8px;margin:12px 0}
+.fzr{display:flex;gap:6px;align-items:center}
+.fzr .fz-c{flex:none;width:40px;height:40px;padding:2px;border:1px solid var(--line);border-radius:8px;background:#fff}
+.fzr .fz-n{flex:1;min-width:0;min-height:40px;border:1px solid var(--line);border-radius:8px;padding:0 10px;font-size:16px}
+.fzr button:disabled{opacity:.3;cursor:not-allowed}
+.fzr .fz-u{flex:none;min-width:22px;text-align:center;font-size:12px;color:var(--mut)}
+.col-new{background:transparent!important;box-shadow:none!important;flex-basis:200px!important}
+.col-new .kc.add{width:100%;min-height:90px}
 /* karta zawodnika */
 body.pl .bar,body.pl #btnSet,body.pl [data-editc],body.pl [data-edit],body.pl [data-newb],body.pl [data-move],body.pl [data-newc],body.pl .zs.add,body.pl .kc.add{display:none!important}
 .card-hero{display:grid;grid-template-columns:150px minmax(0,1fr);gap:18px;align-items:center;background:#fff;border-radius:16px;padding:16px;box-shadow:0 1px 2px rgba(0,0,0,.06),0 0 0 1px rgba(0,0,0,.03);margin-bottom:18px}
@@ -339,6 +347,7 @@ body.pl .bar,body.pl #btnSet,body.pl [data-editc],body.pl [data-edit],body.pl [d
 <div id="ovC" class="ov" hidden><form class="dlg" id="cf" autocomplete="off"></form></div>
 <div id="ovS" class="ov" hidden><div class="dlg" id="st"></div></div>
 <div id="ovB" class="ov" hidden><div class="dlg" id="br"></div></div>
+<div id="ovF" class="ov" hidden><div class="dlg" id="fz"></div></div>
 <div id="pres" hidden></div>
 <div id="print"></div>
 <div id="draw" hidden></div>
@@ -349,8 +358,9 @@ body.pl .bar,body.pl #btnSet,body.pl [data-editc],body.pl [data-edit],body.pl [d
 <script>
 {
 /* ---------- stałe ---------- */
-const PH=[['bob','Budowanie od bramki','#c2457a'],['bsr','Budowanie średnie','#2b6cb0'],['bwy','Budowanie wysokie/Finalizacja','#c99a06'],['pob','Przejście do obrony','#d9822b'],['ow','Obrona wysoka','#2f8a57'],['on','Obrona niska','#6b7a72'],['pa','Przejście do ataku','#7b4bb7'],['sfa','SFG Atak','#c0392b'],['sfo','SFG Obrona','#4a5568']];
-const PHN=Object.fromEntries(PH.map(p=>[p[0],p[1]])),PHC=Object.fromEntries(PH.map(p=>[p[0],p[2]]));
+const PH_DEF=[['bob','Budowanie niskie','#c2457a'],['bsr','Budowanie średnie','#2b6cb0'],['bwy','Budowanie wysokie/Finalizacja','#c99a06'],['pob','Przejście do obrony','#d9822b'],['ow','Obrona wysoka','#2f8a57'],['on','Obrona niska','#6b7a72'],['pa','Przejście do ataku','#7b4bb7'],['sfa','SFG Atak','#c0392b'],['sfo','SFG Obrona','#4a5568']];
+let PH=(()=>{try{const a=JSON.parse(localStorage.getItem('mg-fazy'));if(Array.isArray(a)&&a.length)return a}catch(e){}return PH_DEF})().map(x=>x.slice());
+let PHN,PHC;function rebuildPH(){PHN=Object.fromEntries(PH.map(p=>[p[0],p[1]]));PHC=Object.fromEntries(PH.map(p=>[p[0],p[2]]))}rebuildPH();
 const OLDPH={bud:'bsr',obr:'ow',po:'pob',sfg:'sfa'};
 const fazaOk=f=>PHN[f]?f:(OLDPH[f]||PH[0][0]);
 const SEED_K=[['k01','bob','Rozpoczyna stoper do bramkarza'],['k02','bob','Harry Kane'],['k03','bob','Bramkarz gra do 6 dopiero gdy atakuje go przeciwnik'],['k04','bsr','Trójkąt na boku'],['k05','bsr','Przeładowanie do zmiany strony'],['k06','bsr','Struktura 3-1-6'],['k07','bsr','Struktura 3-2-5'],['k08','bsr','Włoska sztuczka'],['k09','bwy','Napastnik atakuje krótki słupek'],['k10','bwy','Strzał z Golden Zone'],['k11','on','Wybicia do bezpiecznej strefy'],['k12','sfa','Rozegranie długiego wrzutu z autu na krótko'],['k13','sfa','Arsenal – długie dośrodkowanie po ziemi'],['k14','sfa','Arsenal v BVB – Ødegaard po ziemi między bramkarza a obrońców']];
@@ -369,7 +379,7 @@ const LV=[['dr','Drużynowa','#2f8a57'],['gr','Grupowa','#2b6cb0'],['po','Pozycy
 const LVN=Object.fromEntries(LV.map(l=>[l[0],l[1]])),LVC=Object.fromEntries(LV.map(l=>[l[0],l[2]]));
 const lvOk=v=>LVN[v]?v:'dr';
 const splitR=v=>String(v||'').split('|');
-const BUILD='202612151546';
+const BUILD='202612162248';
 const GKEY='AIzaSyCFZsQFUl-5_K0v7N-BAjwNdznDYqK5joE'; // klucz Google API (Drive API, ograniczony do tej strony) – filmy z Dysku grają w natywnym odtwarzaczu
 
 /* ---------- stan ---------- */
@@ -399,7 +409,9 @@ function normB(r){let m=[];try{m=typeof r.media==='string'?(r.media?JSON.parse(r
 function parseMedia(v){try{const m=typeof v==='string'?(v?JSON.parse(v):[]):(v||[]);return Array.isArray(m)?m:[]}catch(e){return []}}
 function normC(r){const rr=splitR(r.rodzaj),pz=Array.isArray(r.pozycje)?r.pozycje:String(r.pozycje!=null?r.pozycje:(rr[2]||'')).split(/[,;\s]+/).filter(Boolean);
  return {id:String(r.id),faza:fazaOk(r.faza),nazwa:String(r.nazwa||''),kolejnosc:Number(r.kolejnosc)||0,rodzaj:rr[0]==='p'?'p':'o',poziom:lvOk(r.poziom||rr[1]),pozycje:pz.filter(x=>POSN[x]),opis:String(r.opis||''),media:parseMedia(r.media)}}
-function setData(d){D={zachowania:(d.zachowania||[]).map(normB),koncepty:(d.koncepty||[]).map(normC)};ls.set(LS.data,D)}
+function setData(d){const kr=d.koncepty||[],cr=kr.find(r=>String(r.id)==='__fazy');
+ if(cr){try{const a=JSON.parse(cr.opis);if(Array.isArray(a)&&a.length&&a.every(x=>Array.isArray(x)&&x[0]&&x[1])){PH=a;ls.set('mg-fazy',PH);rebuildPH()}}catch(e){}}
+ D={zachowania:(d.zachowania||[]).map(normB),koncepty:kr.filter(r=>String(r.id)!=='__fazy').map(normC)};ls.set(LS.data,D)}
 if(!cfg.api&&!D.zachowania.length&&!D.koncepty.length&&!ls.get('mg-seeded',false)){D.koncepty=SEED_K.map((k,i)=>({id:k[0],faza:k[1],nazwa:k[2],kolejnosc:i,rodzaj:'o',poziom:'dr',pozycje:[],opis:'',media:[]}));ls.set('mg-seeded',true)}
 setData(D);
 const rowB=b=>({id:b.id,faza:b.faza,koncept:b.koncept,rodzaj:b.rodzaj+'|'+lvOk(b.poziom),tresc:b.tresc,opis:b.opis,pozycje:b.pozycje.join(','),media:JSON.stringify(b.media),kolejnosc:b.kolejnosc});
@@ -550,7 +562,7 @@ function viewFazy(){
    +'<button class="kc add" data-newc="'+k+'">+ Nowa zasada</button>'
    +'</div></section>';
  });
- return h+'</div>';
+ return h+'<section class="col col-new"><button class="kc add" data-fedit>+ Nowa faza<br><small>lub zmień nazwy faz</small></button></section></div>';
 }
 function openOrph(k){const bs=D.zachowania.filter(b=>b.faza===k&&!D.koncepty.some(x=>x.id===b.koncept)).sort(byOrd);
  $('#det').innerHTML='<div class="dlg-h"><div style="flex:1"><div class="crumb"><span class="dot" style="background:'+PHC[k]+'"></span>'+esc(PHN[k])+'</div><h2 style="margin-top:6px">Subzasady bez zasady</h2></div><button class="x" data-close aria-label="Zamknij">×</button></div>'
@@ -746,6 +758,7 @@ function openS(){
  +'<label class="f">Klucz<input id="s_key" value="'+esc(cfg.key)+'" placeholder="hasło ustawione w skrypcie"></label>'
  +'<div class="acts"><button class="pri" data-sconnect>Połącz i sprawdź</button>'+(cfg.api?'<button class="ghost" data-sdisc>Odłącz</button>':'')+'<span id="s_msg" class="hint"></span></div>'
  +(cfg.api?'<div class="f"><b style="font-size:14px">Link dla sztabu</b><p class="hint">Kto otworzy ten link, ten ma podłączony arkusz i może edytować. Wysyłaj tylko osobom ze sztabu.</p><div class="acts"><input readonly value="'+esc(share)+'" style="flex:1;border:1px solid var(--line);border-radius:9px;padding:10px;background:var(--bg);font-size:14px"><button class="ghost" data-scopy="'+esc(share)+'">Kopiuj</button></div></div>':'')
+ +'<div class="f"><b style="font-size:14px">Fazy gry</b><div class="acts"><button class="ghost" data-fedit>Edytuj fazy</button></div></div>'
  +'<div class="f"><b style="font-size:14px">Test filmów z Dysku</b><div class="acts"><button class="ghost" data-vtest>Sprawdź odtwarzanie</button></div><pre id="vtest" class="hint" style="white-space:pre-wrap;margin:0"></pre></div>'
  +'<p class="hint">Wersja aplikacji: '+BUILD+'</p>'
  +'<div class="f"><b style="font-size:14px">Kopia zapasowa</b><div class="acts"><button class="ghost" data-sexp>Pobierz kopię (.json)</button><button class="ghost" data-simp>Wczytaj kopię</button>'+(cfg.api&&D.zachowania.length?'<button class="ghost" data-spush>Wyślij wszystko do arkusza</button>':'')+'</div></div>'
@@ -885,6 +898,29 @@ function entOf(kind,id){return kind==='c'?D.koncepty.find(x=>x.id===id):D.zachow
 function saveEntMedia(kind,id,fn){const e=entOf(kind,id);if(!e)return;const at=fn(e.media);
  queue([kind==='c'?{op:'upsert',table:'koncepty',row:rowC(e)}:{op:'upsert',table:'zachowania',row:rowB(e)}]);render();kind==='c'?openCDet(id,at):openDet(id,at);toast('Zapisano rysunek')}
 
+/* edycja faz */
+let FZ=null;
+function openFazy(){FZ=PH.map(x=>x.slice());$('#ovS').hidden=true;renderFazy();$('#ovF').hidden=false}
+function syncFazy(){document.querySelectorAll('#fz .fzr').forEach((r,i)=>{FZ[i][1]=r.querySelector('.fz-n').value;FZ[i][2]=r.querySelector('.fz-c').value})}
+function renderFazy(){const used=k=>D.koncepty.filter(c=>c.faza===k).length+D.zachowania.filter(b=>b.faza===k).length;
+ $('#fz').innerHTML='<div class="dlg-h"><h2>Fazy gry</h2><button class="x" data-fclose aria-label="Zamknij">×</button></div>'
+ +'<p class="hint">Zmień nazwę lub kolor, ustaw kolejność kolumn albo dodaj nową fazę. Usunąć można tylko fazę bez zasad.</p>'
+ +'<div class="fzl">'+FZ.map(([k,n,c],i)=>{const u=used(k);return '<div class="fzr"><input type="color" class="fz-c" value="'+esc(c)+'" aria-label="Kolor"><input class="fz-n" value="'+esc(n)+'" placeholder="Nazwa fazy"><span class="fz-u">'+u+'</span>'
+  +'<button type="button" class="ghost sm" data-fup="'+i+'"'+(i?'':' disabled')+' aria-label="Wyżej">↑</button><button type="button" class="ghost sm" data-fdn="'+i+'"'+(i<FZ.length-1?'':' disabled')+' aria-label="Niżej">↓</button>'
+  +'<button type="button" class="ghost sm danger" data-fdel="'+i+'"'+(u?' disabled title="Najpierw przenieś zasady do innej fazy"':'')+' aria-label="Usuń">×</button></div>'}).join('')+'</div>'
+ +'<div class="acts"><button type="button" class="ghost" data-fadd>+ Dodaj fazę</button><span class="sp"></span><button type="button" class="ghost" data-fclose>Anuluj</button><button type="button" class="pri" data-fsave>Zapisz</button></div>'}
+function fazyAction(d){
+ if(d.fadd!==undefined){syncFazy();FZ.push(['f'+uid().slice(-6),'','#3a7d5c']);renderFazy();const ins=document.querySelectorAll('#fz .fz-n');ins[ins.length-1].focus();return true}
+ if(d.fup){syncFazy();const i=+d.fup;[FZ[i-1],FZ[i]]=[FZ[i],FZ[i-1]];renderFazy();return true}
+ if(d.fdn){syncFazy();const i=+d.fdn;[FZ[i+1],FZ[i]]=[FZ[i],FZ[i+1]];renderFazy();return true}
+ if(d.fdel){syncFazy();FZ.splice(+d.fdel,1);renderFazy();return true}
+ if(d.fclose!==undefined){$('#ovF').hidden=true;FZ=null;return true}
+ if(d.fsave!==undefined){syncFazy();FZ.forEach(x=>x[1]=x[1].trim());if(FZ.some(x=>!x[1])){toast('Każda faza musi mieć nazwę');return true}if(!FZ.length){toast('Musi zostać przynajmniej jedna faza');return true}
+  PH=FZ;FZ=null;rebuildPH();ls.set('mg-fazy',PH);
+  queue([{op:'upsert',table:'koncepty',row:{id:'__fazy',faza:'',nazwa:'Konfiguracja faz – nie usuwać',kolejnosc:'-1',rodzaj:'',opis:JSON.stringify(PH),media:''}}]);
+  $('#ovF').hidden=true;render();toast('Zapisano fazy');return true}
+ return false}
+
 /* ---------- zakres: karta, prezentacja, druk ---------- */
 const appliesTo=(x,p)=>!p||!x.pozycje.length||x.pozycje.includes(p);
 function scope(o){o=o||{};const p=o.pos||'',st=x=>x.rodzaj==='o'||o.prop;const out=[];
@@ -959,6 +995,8 @@ function printScope(o,title){const it=scope(o);if(!it.length){toast('Brak zasad 
 document.addEventListener('click',e=>{
  const t=e.target.closest('button,[data-pos]');if(!t)return;const d=t.dataset;
  if(DR&&t.closest('#draw')){drawAction(d);return}
+ if(t.closest('#fz')&&fazyAction(d))return;
+ if(d.fedit!==undefined){openFazy();return}
  if(d.view){ui.view=d.view;saveUi();render();window.scrollTo(0,0)}
  else if(d.phase){ui.phase=d.phase;saveUi();render()}
  else if(d.act==='settings')openS();
@@ -1047,7 +1085,7 @@ window.addEventListener('resize',fitDrv);
 document.addEventListener('keydown',e=>{
  if(DR){if(e.key==='Escape')drawAction({drx:''});return}
  if(!$('#pres').hidden){if(e.key==='ArrowRight'||e.key==='PageDown'||e.key===' '){e.preventDefault();presGo(1)}else if(e.key==='ArrowLeft'||e.key==='PageUp'){e.preventDefault();presGo(-1)}else if(e.key==='Escape')presClose();return}
- if(e.key==='Escape'){for(const id of ['#ovEd','#ovC','#ovS','#ovDet'])if(!$(id).hidden){$(id).hidden=true;if(id==='#ovDet')$('#det').innerHTML='';break}}
+ if(e.key==='Escape'){for(const id of ['#ovF','#ovEd','#ovC','#ovS','#ovDet'])if(!$(id).hidden){$(id).hidden=true;if(id==='#ovDet')$('#det').innerHTML='';break}}
  if((e.key==='Enter'||e.key===' ')&&e.target.matches('g[data-pos]')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
  if(!$('#ovDet').hidden&&(e.key==='ArrowRight'||e.key==='ArrowLeft')&&!e.target.matches('input,textarea')){const i=navList.findIndex(x=>x.id===detId)+(e.key==='ArrowRight'?1:-1);if(navList[i])openDet(navList[i].id)}
 });
